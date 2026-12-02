@@ -61,8 +61,12 @@ const schema = z.strictObject({
     .strictObject({ requests_per_minute: z.number().int().positive().default(60) })
     .default({ requests_per_minute: 60 }),
   privacy: z
-    .strictObject({ placeholder_language: z.enum(["nl", "en"]).default("nl") })
-    .default({ placeholder_language: "nl" }),
+    .strictObject({
+      placeholder_language: z.enum(["nl", "en"]).default("nl"),
+      // Checking text for personal data gets slower with very many hits, so very long input is refused.
+      max_input_chars: z.number().int().positive().max(1_000_000).default(100_000),
+    })
+    .default({ placeholder_language: "nl", max_input_chars: 100_000 }),
   storage: z
     .strictObject({
       path: z.string().default("./data/poortwachter.db"),
@@ -122,7 +126,7 @@ export interface Budget {
 export interface Config {
   server: { host: string; port: number; bodyLimitBytes: number; trustProxy: boolean };
   rateLimit: { requestsPerMinute: number };
-  privacy: { placeholderLanguage: "nl" | "en" };
+  privacy: { placeholderLanguage: "nl" | "en"; maxInputChars: number };
   storage: { path: string; retentionDays: number; storeRedactedContent: boolean };
   providers: Record<string, ProviderConfig>;
   models: { name: string; routes: { provider: string; model: string }[] }[];
@@ -167,7 +171,7 @@ function toConfig(r: Raw): Config {
   return {
     server: { host: r.server.host, port: r.server.port, bodyLimitBytes: r.server.body_limit_kb * 1024, trustProxy: r.server.trust_proxy },
     rateLimit: { requestsPerMinute: r.rate_limit.requests_per_minute },
-    privacy: { placeholderLanguage: r.privacy.placeholder_language },
+    privacy: { placeholderLanguage: r.privacy.placeholder_language, maxInputChars: r.privacy.max_input_chars },
     storage: { path: r.storage.path, retentionDays: r.storage.retention_days, storeRedactedContent: r.storage.store_redacted_content },
     providers,
     models: r.models,

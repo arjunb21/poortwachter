@@ -28,8 +28,8 @@ Notes for whoever resumes:
 - [x] KEY TEST: recording mock provider proves planted personal data never reaches it (JSON + streaming, both formats)
 - [x] Official OpenAI and Anthropic SDKs work against the gateway with one changed line
 - [x] Ollama end to end (real model)
-- [ ] GitHub Actions CI, private repo `poortwachter`, CI green
-- [ ] Security review + code review of Phase 1, findings fixed
+- [x] GitHub Actions CI, private repo `poortwachter`, CI green
+- [x] Security review + code review of Phase 1, findings fixed (reviewed together with Phase 2)
 
 ## Phase 2: cost, budgets, audit, failover
 - [x] SQLite storage (node:sqlite), migrations, retention purge
@@ -39,7 +39,7 @@ Notes for whoever resumes:
 - [x] Audit log: metadata + redacted content only
 - [x] TEST: scan the whole database file (and server logs) for planted personal data
 - [x] Failover between providers, tested with a mock provider that goes down
-- [ ] Security review + code review of Phase 2, findings fixed
+- [x] Security review + code review of Phase 2, findings fixed
 
 ## Phase 3: dashboard + measurements
 - [ ] Dashboard (Impeccable): cost per client/project, budget status, items removed per type, recent requests (redacted)
@@ -57,3 +57,12 @@ Notes for whoever resumes:
 - [ ] Final security review + code review, findings fixed or documented
 - [ ] Everything committed and pushed; CI green
 - [ ] Secrets scan of the repo; ASK before making public + release v1.0.0
+
+## Carry into the docs (limitations and decisions found along the way)
+- Budget overspend is bounded only by concurrency x max output: the check runs before a request and usage is booked after it. (Security review #5; documented, not fixed.)
+- Failed authentication (401) is not rate-limited; the per-key limiter needs a key. Put a reverse proxy with IP limits in front when exposed. (Security review #7, second half.)
+- Waakhond's `detect()` has a quadratic overlap step (`resolveOverlaps`, `kept.every`) and the Pseudonymizer also slows down with many hits. Bounded here by `privacy.max_input_chars` (default 100,000); the real fix belongs upstream in Waakhond.
+- Text is normalized (NFKC, Unicode spaces -> space, dashes -> "-", invisible characters removed) before checking, and the normalized text is what the provider gets. Restored values come back in normalized spelling.
+- A call the app cancels is billed at its estimated input tokens (plus output received), because the provider may bill it. Attempts that failed over because of 5xx or timeouts are not billed.
+- Replies longer than `max_input_chars` are left out of the audit log rather than cut, because a cut could split a value and hide it from the detector.
+- Phase 1 and Phase 2 were reviewed together, not separately. `rate-limit.ts` was written just before its test (TDD lapse).

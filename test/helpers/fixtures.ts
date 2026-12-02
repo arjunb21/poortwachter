@@ -37,8 +37,14 @@ export function leakForms(value: string): string[] {
   return [...forms];
 }
 
-/** Returns the planted values that occur in `haystack` in any form. */
-export function findLeaks(haystack: string, values: readonly string[] = PLANTED_VALUES): string[] {
+/**
+ * Returns the planted values that occur in `haystack` in any form. The haystack is
+ * first flattened the way a reader would see it (odd Unicode spaces, dashes and
+ * invisible characters removed), so "NL91<no-break space>ABNA..." still counts as a leak.
+ * Written independently of the gateway's own normalizer on purpose.
+ */
+export function findLeaks(raw: string, values: readonly string[] = PLANTED_VALUES): string[] {
+  const haystack = raw.normalize("NFKC").replace(/\p{Zs}/gu, " ").replace(/[\u2010-\u2015\u2212]/g, "-").replace(/\p{Cf}/gu, "");
   const lower = haystack.toLowerCase();
   const compactHaystack = haystack.replace(/[\s.\-()+]/g, "").toLowerCase();
   return values.filter((v) => leakForms(v).some((f) => lower.includes(f.toLowerCase())) || (/\d/.test(v) && compactHaystack.includes(v.replace(/[\s.\-()+]/g, "").toLowerCase())));

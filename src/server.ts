@@ -13,7 +13,7 @@ import type { Config } from "./config.ts";
 import { GatewayError } from "./errors.ts";
 import * as anthropic from "./formats/anthropic.ts";
 import * as openai from "./formats/openai.ts";
-import type { GatewayHooks } from "./hooks.ts";
+import type { Caller, GatewayHooks } from "./hooks.ts";
 import { authenticateAndLimit, handleChat, type PipelineDeps } from "./pipeline.ts";
 import { createProvider } from "./providers/index.ts";
 import type { Provider } from "./providers/types.ts";
@@ -29,6 +29,8 @@ export interface ServerOptions {
   providers?: ReadonlyMap<string, Provider>;
   /** Extra routes, e.g. the dashboard. */
   register?: (app: FastifyInstance) => void | Promise<void>;
+  /** How long a stream may wait for a slow app to read (tests). Default: 30 s. */
+  streamWriteTimeoutMs?: number;
 }
 
 export async function buildServer(options: ServerOptions): Promise<FastifyInstance> {
@@ -39,11 +41,14 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
     hooks,
     router: new Router(config.models, providers, { cooldownMs: 30_000 }),
     rateLimiter: new RateLimiter(config.rateLimit.requestsPerMinute),
+    streamWriteTimeoutMs: options.streamWriteTimeoutMs ?? 30_000,
   };
 
   const app = Fastify({
     bodyLimit: config.server.bodyLimitBytes,
     trustProxy: config.server.trustProxy,
+    // The whole request must arrive within a minute: a client trickling bytes cannot hold a connection open.
+    requestTimeout: 60_000,
     logger: {
       level: "info",
       ...(options.logStream ? { stream: options.logStream } : {}),
@@ -85,8 +90,18 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
     };
   });
 
-  app.post("/v1/chat/completions", (req, reply) => handleChat(deps, "openai", req, reply));
-  app.post("/v1/messages", (req, reply) => handleChat(deps, "anthropic", req, reply));
+  // Authenticate in onRequest, before the body is read and parsed: without a valid key, no work is done.
+  const callers = new WeakMap<FastifyRequest, Caller>();
+  const authenticate = async (req: FastifyRequest) => {
+    callers.set(req, await authenticateAndLimit(deps, req));
+  };
+  const callerOf = (req: FastifyRequest): Caller => {
+    const caller = callers.get(req);
+    if (!caller) throw new GatewayError(401, "invalid_api_key", "Invalid or missing API key.");
+    return caller;
+  };
+  app.post("/v1/chat/completions", { onRequest: authenticate }, (req, reply) => handleChat(deps, "openai", callerOf(req), req, reply));
+  app.post("/v1/messages", { onRequest: authenticate }, (req, reply) => handleChat(deps, "anthropic", callerOf(req), req, reply));
 
   if (options.register) await options.register(app);
   return app;

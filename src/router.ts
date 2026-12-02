@@ -104,7 +104,11 @@ export class Router {
 
   /** Record a failed attempt; rethrow unless failing over makes sense. */
   #handle(err: unknown, route: Route, attempts: Attempt[], signal: AbortSignal): void {
-    if (signal.aborted) throw new GatewayError(499, "client_closed", "The request was cancelled.");
+    if (signal.aborted) {
+      // The call was already sent, so the provider may bill it: report which route it was.
+      attempts.push({ ...route, error: "cancelled by the app" });
+      throw Object.assign(new GatewayError(499, "client_closed", "The request was cancelled."), { attempts, route });
+    }
     if (!(err instanceof ProviderError)) throw err;
     attempts.push({ ...route, error: err.message });
     if (!err.retryable) {

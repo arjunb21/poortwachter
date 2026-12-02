@@ -79,9 +79,10 @@ export class Store implements GatewayHooks {
     this.#now = options.now ?? Date.now;
     this.#prices = new Map(options.config.prices.models.map((p) => [`${p.provider}\u0000${p.model}`, { input: p.inputPerMillion, output: p.outputPerMillion }]));
     if (options.path !== ":memory:") {
+      // A folder the gateway creates is private. An existing folder is left alone (it may be the
+      // working directory or /tmp); the files in it are private anyway, because SQLite gives the
+      // -wal and -shm files the database file's mode, set to 0600 below.
       mkdirSync(dirname(options.path), { recursive: true, mode: 0o700 });
-      // Also when the folder already existed. SQLite gives the -wal and -shm files the database file's mode.
-      chmodSync(dirname(options.path), 0o700);
     }
     this.db = new DatabaseSync(options.path);
     if (options.path !== ":memory:") chmodSync(options.path, 0o600);
@@ -313,7 +314,10 @@ export class Store implements GatewayHooks {
   /** Delete audit rows past the retention period. Monthly totals are kept. Returns rows deleted. */
   purgeExpired(): number {
     const cutoff = this.#now() - this.#config.storage.retentionDays * DAY_MS;
-    return Number(this.db.prepare("DELETE FROM requests WHERE ts < ?").run(cutoff).changes);
+    const deleted = Number(this.db.prepare("DELETE FROM requests WHERE ts < ?").run(cutoff).changes);
+    // secure_delete wipes the main file, but older copies of the pages can still sit in the WAL file.
+    this.db.exec("PRAGMA wal_checkpoint(TRUNCATE)");
+    return deleted;
   }
 
   // ---------- reading (dashboard) ----------
@@ -378,9 +382,12 @@ export class Store implements GatewayHooks {
   }
 }
 
-/** A stream that broke has no usage report; estimate it from what was sent and received. */
+/**
+ * A call with no usage report (a stream that broke, or a call the app cancelled) was still
+ * sent to the provider, which may bill it. Estimate it from what was sent and received.
+ */
 function estimateBrokenStream(r: RequestRecord): Usage | undefined {
-  if (!r.route || !r.redactedResponse) return undefined;
+  if (!r.route) return undefined;
   const input = estimateTokens((r.redactedMessages ?? []).map((m) => m.content).join("\n"));
-  return { inputTokens: input, outputTokens: estimateTokens(r.redactedResponse), estimated: true };
+  return { inputTokens: input, outputTokens: estimateTokens(r.redactedResponse ?? ""), estimated: true };
 }

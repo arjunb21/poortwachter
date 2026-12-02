@@ -1,7 +1,8 @@
 /**
  * One chat request, from the app's bytes to the provider and back.
  *
- *   authenticate -> rate limit -> parse -> budget check -> REDACT -> provider (with failover)
+ *   authenticate + rate limit (before the body is parsed) -> parse -> length check -> budget check
+ *   -> REDACT -> provider (with failover)
  *   -> RESTORE -> reply to the app -> record usage + redacted audit row
  *
  * The provider only ever sees the redacted request. The real values live in the
@@ -18,7 +19,7 @@ import { RequestRedactor, type PiiCounts } from "./privacy/redactor.ts";
 import type { RateLimiter } from "./rate-limit.ts";
 import { estimateTokens } from "./providers/http.ts";
 import { ProviderError } from "./providers/types.ts";
-import type { Attempt, Router } from "./router.ts";
+import type { Attempt, Route, Router } from "./router.ts";
 import type { ChatRequest, FinishReason, StreamEvent, Usage } from "./types.ts";
 
 export type Endpoint = "openai" | "anthropic";
@@ -28,6 +29,8 @@ export interface PipelineDeps {
   hooks: GatewayHooks;
   router: Router;
   rateLimiter: RateLimiter;
+  /** How long a stream may wait for the app to read before the connection is closed. */
+  streamWriteTimeoutMs: number;
 }
 
 /** The API key from `Authorization: Bearer` (OpenAI SDK, current Anthropic SDK) or `x-api-key` (older Anthropic SDKs). */
@@ -45,14 +48,15 @@ export async function authenticateAndLimit(deps: PipelineDeps, req: FastifyReque
   return caller;
 }
 
-export async function handleChat(deps: PipelineDeps, endpoint: Endpoint, req: FastifyRequest, reply: FastifyReply): Promise<void> {
+/**
+ * `caller` comes from an onRequest hook, so a request without a valid key is refused
+ * before its body is even parsed. Such requests appear only in the server log (status 401).
+ */
+export async function handleChat(deps: PipelineDeps, endpoint: Endpoint, caller: Caller, req: FastifyRequest, reply: FastifyReply): Promise<void> {
   const started = performance.now();
   const startedAt = Date.now();
   const id = randomBytes(12).toString("hex");
   reply.header("x-poortwachter-request-id", id);
-
-  // Requests without a valid key are refused here and appear only in the server log (status 401).
-  const caller = await authenticateAndLimit(deps, req);
 
   // From here on every request is recorded in the audit log, refusals included.
   const record: RequestRecord = {
@@ -81,14 +85,20 @@ export async function handleChat(deps: PipelineDeps, endpoint: Endpoint, req: Fa
     if (!deps.router.has(chat.model)) throw new GatewayError(404, "model_not_found", "The requested model is not configured on this gateway.");
     record.modelRequested = chat.model;
 
+    // Checking for personal data gets slow on huge input, so refuse it before doing any work.
+    const limit = deps.config.privacy.maxInputChars;
+    if (inputLength(chat) > limit) {
+      throw new GatewayError(413, "request_too_large", `The messages are longer than this gateway checks for personal data (at most ${limit} characters per request).`);
+    }
+    // The budget check needs no content, so a client over budget costs no redaction work either.
+    const budget = await deps.hooks.checkBudget(caller);
+    if (budget.warning) reply.header("x-poortwachter-budget-warning", budget.warning);
+
     const redactor = new RequestRedactor({ language: deps.config.privacy.placeholderLanguage });
     const { request: redacted, counts } = redactor.redact(chat);
     record.piiCounts = counts;
     record.redactedMessages = redacted.messages;
     reply.header("x-poortwachter-redactions", summarise(counts));
-
-    const budget = await deps.hooks.checkBudget(caller);
-    if (budget.warning) reply.header("x-poortwachter-budget-warning", budget.warning);
 
     // Cancel the provider call if the app goes away.
     const abort = new AbortController();
@@ -103,6 +113,9 @@ export async function handleChat(deps: PipelineDeps, endpoint: Endpoint, req: Fa
     record.errorCode = err instanceof GatewayError ? err.code : "internal_error";
     const attempts = (err as { attempts?: Attempt[] }).attempts;
     if (attempts) record.attempts = attempts;
+    // A call the app cancelled was already sent: the provider may bill it, so the client pays its estimate.
+    const route = (err as { route?: Route }).route;
+    if (route && !record.route) record.route = route;
     throw err;
   } finally {
     record.latencyMs = Math.round(performance.now() - started);
@@ -130,7 +143,7 @@ async function jsonReply(
   record.route = route;
   record.attempts = attempts;
   record.usage = result.usage;
-  record.redactedResponse = redactor.maskForLog(result.text);
+  record.redactedResponse = forLog(redactor, result.text, deps.config.privacy.maxInputChars);
   const restored = { ...result, text: redactor.restore(result.text) };
   const body =
     endpoint === "openai"
@@ -169,9 +182,22 @@ async function streamReply(
     connection: "keep-alive",
     "x-accel-buffering": "no",
   });
+  // Respect backpressure, but never wait forever on an app that stopped reading.
   const write = async (text: string) => {
     if (text === "" || res.destroyed) return;
-    if (!res.write(text)) await new Promise<void>((resolve) => res.once("drain", resolve).once("close", resolve));
+    if (res.write(text)) return;
+    await new Promise<void>((resolve) => {
+      const done = () => {
+        clearTimeout(timer);
+        res.off("drain", done).off("close", done);
+        resolve();
+      };
+      const timer = setTimeout(() => {
+        res.destroy(); // fires "close", which cancels the provider call
+        done();
+      }, deps.streamWriteTimeoutMs);
+      res.on("drain", done).on("close", done);
+    });
   };
 
   const log = reply.log;
@@ -188,6 +214,7 @@ async function streamReply(
         finish = { reason: event.finishReason, usage: event.usage };
       }
     }
+    if (signal.aborted) throw new GatewayError(499, "client_closed", "The request was cancelled.");
     await write(writer.text(restorer.flush()));
     // Without a final event the provider reported no usage: leave it unset so storage estimates it from the text.
     if (finish) record.usage = finish.usage;
@@ -198,13 +225,25 @@ async function streamReply(
     if (!(err instanceof ProviderError) && !signal.aborted) {
       log.error({ code: "stream_failed", cause: err instanceof Error ? err.name : typeof err }, "unexpected error while streaming");
     }
-    record.httpStatus = 502;
+    record.httpStatus = signal.aborted ? 499 : 502;
     record.errorCode = signal.aborted ? "client_closed" : "provider_error";
     await write(writer.error(new GatewayError(502, "provider_error", "The provider stopped in the middle of the answer.")));
   } finally {
-    record.redactedResponse = redactor.maskForLog(providerText);
+    record.redactedResponse = forLog(redactor, providerText, deps.config.privacy.maxInputChars);
     res.end();
   }
+}
+
+const inputLength = (chat: ChatRequest): number =>
+  chat.messages.reduce((n, m) => n + m.content.length, 0) + (chat.stop ?? []).reduce((n, s) => n + s.length, 0);
+
+/**
+ * The provider's reply as stored in the audit log. A reply over the limit is left out
+ * rather than cut: a cut could split a value (half an IBAN) so the detector misses it.
+ */
+function forLog(redactor: RequestRedactor, text: string, limit: number): string {
+  if (text.length > limit) return `[not stored: the reply was longer than ${limit} characters]`;
+  return redactor.maskForLog(text);
 }
 
 function summarise(counts: PiiCounts): string {

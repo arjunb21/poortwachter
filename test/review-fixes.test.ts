@@ -1,13 +1,9 @@
 /** Regression tests for the Phase 1+2 code review findings. */
-import { mkdirSync, mkdtempSync, rmSync, statSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { GatewayError } from "../src/errors.ts";
 import * as anthropic from "../src/formats/anthropic.ts";
 import * as openai from "../src/formats/openai.ts";
 import { RequestRedactor } from "../src/privacy/redactor.ts";
-import { Store } from "../src/storage/store.ts";
 import { startEchoUpstream } from "./helpers/echo-upstream.ts";
 import { bodyFor, send } from "./helpers/client.ts";
 import { findLeaks } from "./helpers/fixtures.ts";
@@ -110,17 +106,8 @@ describe("small fixes", () => {
     }
   });
 
-  it("keeps the database, its WAL file and its folder private to the owner", () => {
-    const dir = mkdtempSync(join(tmpdir(), "pw-perm-"));
-    cleanups.push(() => rmSync(dir, { recursive: true, force: true }));
-    const data = join(dir, "data");
-    mkdirSync(data, { mode: 0o755 }); // a folder that already existed, readable by others
-    const store = new Store({ path: join(data, "pw.db"), config: configFor([{ type: "ollama", url: "http://127.0.0.1:1" }]) });
-    store.createKey({ clientId: "acme", projectId: "bot", name: "x" });
-    for (const f of ["pw.db", "pw.db-wal", "pw.db-shm"]) expect((statSync(join(data, f)).mode & 0o077).toString(8)).toBe("0");
-    expect((statSync(data).mode & 0o077).toString(8)).toBe("0");
-    store.close();
-  });
+  // Folder permissions: superseded by test/security-fixes.test.ts ("database folder"),
+  // which leaves a pre-existing folder alone and checks the files instead.
 
   it("records a request the app cancelled as client_closed, not as a provider error", async () => {
     const slow = await (await import("./helpers/upstream.ts")).startUpstream(() => new Promise(() => undefined));
