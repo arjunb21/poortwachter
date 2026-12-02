@@ -3,6 +3,8 @@
 
 const TOKEN_KEY = "poortwachter.adminToken";
 const REFRESH_MS = 30_000;
+/** Rows the board shows before "Show earlier requests". */
+const BOARD_ROWS = 20;
 
 const PII_DESCRIPTIONS = {
   PERSOON: "Names",
@@ -28,6 +30,7 @@ const state = {
   seen: new Set(),
   firstLoad: true,
   open: new Set(),
+  showAll: false,
   sort: { key: "client", dir: "ascending" },
   timer: 0,
   loading: false,
@@ -62,12 +65,16 @@ function setCurrency(currency) {
   try {
     money = new Intl.NumberFormat("en-IE", { style: "currency", currency });
     moneyFine = new Intl.NumberFormat("en-IE", { style: "currency", currency, minimumFractionDigits: 4, maximumFractionDigits: 4 });
+    moneyWhole = new Intl.NumberFormat("en-IE", { style: "currency", currency, maximumFractionDigits: 0 });
   } catch {
     // Unknown currency code: keep the previous formatter.
   }
 }
 
 const formatMoney = (n) => (n > 0 && n < 0.01 ? moneyFine.format(n) : money.format(n));
+/** On the board, cents only, so the column stays aligned; the exact amount is in the row's details. */
+const formatMoneyShort = (n) => (n > 0 && n < 0.01 ? `< ${money.format(0.01)}` : money.format(n));
+let moneyWhole = new Intl.NumberFormat("en-IE", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 
 function monthName(month, style = "long") {
   const [y, m] = month.split("-").map(Number);
@@ -102,6 +109,7 @@ async function load() {
     state.month = overview.month;
     state.requests = requests.requests;
     setCurrency(overview.currency);
+    $("demo-mark").hidden = overview.demo !== true;
     hideBanner();
     render();
     $("updated").textContent = `Updated ${new Date(overview.generatedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`;
@@ -155,8 +163,15 @@ function meter(spent, scale, { warnAt, limit } = {}) {
     bar.append(mark);
   }
   if (limit !== undefined && limit < scale) {
+    // Spending past the limit gets its own segment, so the overrun reads as a length.
+    if (spent > limit) {
+      const over = el("span", { className: "meter-over" });
+      over.style.left = `${pct(limit, scale)}%`;
+      over.style.width = `${pct(spent, scale) - pct(limit, scale)}%`;
+      bar.append(over);
+    }
     const mark = el("span", { className: "meter-limit" });
-    mark.style.left = `calc(${pct(limit, scale)}% - 1px)`;
+    mark.style.left = `calc(${pct(limit, scale)}% - 1.5px)`;
     bar.append(mark);
   }
   return bar;
@@ -243,9 +258,10 @@ function renderHistory() {
       const bar = el("span", { className: "history-bar" });
       bar.style.height = `${Math.max(2, pct(h.costEur, max))}%`;
       const current = h.month === state.month;
-      return el("li", { className: current ? "is-current" : "", attrs: { title: `${monthName(h.month)}: ${formatMoney(h.costEur)}`, "aria-label": `${monthName(h.month)}: ${formatMoney(h.costEur)}` } }, [
+      return el("li", { className: current ? "is-current" : "", attrs: { "aria-label": `${monthName(h.month)}: ${formatMoney(h.costEur)}` } }, [
+        el("span", { className: "history-value", text: moneyWhole.format(h.costEur), attrs: { "aria-hidden": "true" } }),
         bar,
-        el("span", { className: "history-month", text: monthName(h.month, "short") }),
+        el("span", { className: "history-month", text: monthName(h.month, "short"), attrs: { "aria-hidden": "true" } }),
       ]);
     }),
   );
@@ -294,11 +310,11 @@ function renderCost() {
       el("tr", {}, [
         el("td", { className: "client-cell", text: r.client }),
         el("td", { text: r.project }),
-        el("td", { className: "num", text: count.format(r.requests) }),
-        el("td", { className: `num ${r.errors ? "has-errors" : "muted"}`, text: count.format(r.errors) }),
-        el("td", { className: "num", text: count.format(r.inputTokens) }),
-        el("td", { className: "num", text: count.format(r.outputTokens) }),
-        el("td", { className: "num", text: formatMoney(r.costEur) }),
+        el("td", { className: "num col-requests", text: count.format(r.requests) }),
+        el("td", { className: `num col-errors ${r.errors ? "has-errors" : "muted"}`, text: count.format(r.errors) }),
+        el("td", { className: "num col-tokens", text: count.format(r.inputTokens) }),
+        el("td", { className: "num col-tokens", text: count.format(r.outputTokens) }),
+        el("td", { className: "num cost-cell", text: formatMoney(r.costEur) }),
       ]),
     ),
   );
@@ -307,10 +323,10 @@ function renderCost() {
     el("tr", {}, [
       el("td", { text: "Total" }),
       el("td", { text: "" }),
-      el("td", { className: "num", text: count.format(sum("requests")) }),
-      el("td", { className: "num", text: count.format(sum("errors")) }),
-      el("td", { className: "num", text: count.format(sum("inputTokens")) }),
-      el("td", { className: "num", text: count.format(sum("outputTokens")) }),
+      el("td", { className: "num col-requests", text: count.format(sum("requests")) }),
+      el("td", { className: "num col-errors", text: count.format(sum("errors")) }),
+      el("td", { className: "num col-tokens", text: count.format(sum("inputTokens")) }),
+      el("td", { className: "num col-tokens", text: count.format(sum("outputTokens")) }),
       el("td", { className: "num", text: formatMoney(sum("costEur")) }),
     ]),
   );
@@ -337,19 +353,26 @@ function requestStatus(r) {
   }
 }
 
+/** A request that reached a provider other than the first one planned: a platform change. */
+function isPlatformChange(r) {
+  return Boolean(r.provider) && r.attempts.some((a) => a.error && a.error !== "cancelled by the app");
+}
+
 function via(r) {
   const used = r.provider ? { provider: r.provider, model: r.providerModel } : null;
   const failed = r.attempts.filter((a) => a.error && !(used && a.provider === used.provider && a.error === "cancelled by the app"));
   const wrap = el("div");
   const line = el("span", { className: "via" });
-  for (const f of failed) {
-    line.append(el("span", { className: "platform platform-old", text: f.provider, attrs: { title: `${f.provider} did not answer: ${f.error}` } }), icon("arrow"));
-  }
-  if (used) line.append(el("span", { className: "platform", text: used.provider }));
-  else if (failed.length === 0) line.append(el("span", { className: "dim", text: "Not sent" }));
+  // Planned routes that did not answer are struck through; arrows only between stops.
+  const stops = failed.map((f) => el("span", { className: "platform platform-old", text: f.provider, attrs: { title: `${f.provider} did not answer: ${f.error}` } }));
+  if (used) stops.push(el("span", { className: "platform", text: used.provider }));
+  stops.forEach((stop, i) => {
+    if (i > 0) line.append(icon("arrow"));
+    line.append(stop);
+  });
+  if (stops.length === 0) line.append(el("span", { className: "dim", text: "Not sent" }));
+  if (used) line.append(el("span", { className: "via-model", text: used.model ?? "" }));
   wrap.append(line);
-  if (used) wrap.append(el("span", { className: "via-model", text: used.model ?? "" }));
-  if (failed.length > 0 && used) wrap.append(el("span", { className: "changed", text: "Failover" }));
   return wrap;
 }
 
@@ -411,6 +434,10 @@ function detail(r) {
 function renderBoard() {
   const body = $("board-body");
   body.removeAttribute("aria-busy");
+  const more = state.requests.length - BOARD_ROWS;
+  $("board-more-wrap").hidden = more <= 0;
+  $("board-more").textContent = state.showAll ? "Show fewer requests" : `Show earlier requests (${more} more)`;
+  $("board-more").setAttribute("aria-expanded", String(state.showAll));
   if (state.requests.length === 0) {
     body.replaceChildren(
       el("tr", {}, [
@@ -428,7 +455,7 @@ function renderBoard() {
   }
   const today = new Date().toDateString();
   const rows = [];
-  for (const r of state.requests) {
+  for (const r of state.showAll ? state.requests : state.requests.slice(0, BOARD_ROWS)) {
     const when = new Date(r.ts);
     const isNew = !state.firstLoad && !state.seen.has(r.id);
     const open = state.open.has(r.id);
@@ -439,15 +466,23 @@ function renderBoard() {
     ]);
     toggle.setAttribute("aria-label", `${when.toLocaleTimeString("en-GB")}, ${clientName(r.clientId)}: show what was sent and stored`);
     const status = requestStatus(r);
-    const tr = el("tr", { className: `board-row${isNew ? " is-new" : ""}${open ? " is-open" : ""}` }, [
-      el("td", {}, [toggle, when.toDateString() !== today ? el("span", { className: "row-date", text: when.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) }) : null]),
-      el("td", {}, [el("span", { className: "who" }, [el("span", { className: "who-client", text: clientName(r.clientId) }), el("span", { className: "who-project", text: projectName(r.clientId, r.projectId) })])]),
+    // A platform change (failover) or a failed departure keeps its mark for as long as it is on the board.
+    const changed = isPlatformChange(r);
+    const failed = status.text === "Failed";
+    const flag = changed ? "Platform change" : failed ? "Not delivered" : "";
+    const tr = el("tr", { className: `board-row${isNew ? " is-new" : ""}${open ? " is-open" : ""}${changed ? " is-changed" : ""}${failed ? " is-failed" : ""}` }, [
+      el("td", { className: "cell-time" }, [
+        toggle,
+        when.toDateString() !== today ? el("span", { className: "row-date", text: when.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) }) : null,
+        flag ? el("span", { className: "row-flag", text: flag }) : null,
+      ]),
+      el("td", { className: "cell-who" }, [el("span", { className: "who" }, [el("span", { className: "who-client", text: clientName(r.clientId) }), el("span", { className: "who-project", text: projectName(r.clientId, r.projectId) })])]),
       el("td", { className: "col-model", text: r.modelRequested }),
-      el("td", {}, [via(r)]),
-      el("td", {}, [removed(r)]),
+      el("td", { className: "cell-via" }, [via(r)]),
+      el("td", { className: "cell-removed" }, [removed(r)]),
       el("td", { className: "num col-tokens", text: count.format(r.inputTokens + r.outputTokens) }),
-      el("td", { className: "num", text: formatMoney(r.costEur) }),
-      el("td", {}, [el("span", { className: `status status-${status.cls}`, text: status.text }), el("span", { className: "row-new", text: "New" })]),
+      el("td", { className: "num cell-cost", text: formatMoneyShort(r.costEur) }),
+      el("td", { className: "cell-status" }, [el("span", { className: `status status-${status.cls}`, text: status.text }), el("span", { className: "row-new", text: "New" })]),
     ]);
     // A new row stays lit until someone has looked at it.
     const notice = () => tr.classList.remove("is-new");
@@ -520,6 +555,10 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   $("signout").addEventListener("click", () => signOut());
   $("refresh").addEventListener("click", () => load());
+  $("board-more").addEventListener("click", () => {
+    state.showAll = !state.showAll;
+    renderBoard();
+  });
   $("month").addEventListener("change", (event) => {
     state.month = event.target.value;
     load();

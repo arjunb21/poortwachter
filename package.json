@@ -19,7 +19,8 @@
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json",
     "check": "npm run lint && npm run typecheck && npm test",
-    "eval": "node --conditions=source eval/run.ts"
+    "eval": "node --conditions=source eval/run.ts",
+    "demo": "node --conditions=source scripts/demo.ts"
   },
   "dependencies": {
     "@waakhond/detector": "file:vendor/waakhond/packages/detector",

@@ -14,7 +14,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { chmodSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
-import { DatabaseSync } from "node:sqlite";
+import { DatabaseSync, type StatementSync } from "node:sqlite";
 import type { Config } from "../config.ts";
 import { GatewayError } from "../errors.ts";
 import type { BudgetStatus, Caller, GatewayHooks, RequestRecord } from "../hooks.ts";
@@ -70,6 +70,8 @@ const hashKey = (key: string): string => createHash("sha256").update(key, "utf8"
 
 export class Store implements GatewayHooks {
   readonly db: DatabaseSync;
+  /** Prepared once, reused on every request. */
+  readonly #statements = new Map<string, StatementSync>();
   readonly #config: Config;
   readonly #now: () => number;
   readonly #prices: Map<string, { input: number; output: number }>;
@@ -95,7 +97,7 @@ export class Store implements GatewayHooks {
   }
 
   #migrate(): void {
-    const { user_version: version } = this.db.prepare("PRAGMA user_version").get() as { user_version: number };
+    const { user_version: version } = this.#sql("PRAGMA user_version").get() as { user_version: number };
     if (version >= SCHEMA_VERSION) return;
     this.db.exec(`
       CREATE TABLE IF NOT EXISTS api_keys (
@@ -166,18 +168,18 @@ export class Store implements GatewayHooks {
     if (!client.projects.some((p) => p.id === input.projectId)) throw new Error(`Project "${input.projectId}" is not in client "${input.clientId}".`);
     const key = `pwk_${randomBytes(32).toString("base64url")}`;
     const id = `key_${randomBytes(6).toString("hex")}`;
-    this.db
-      .prepare("INSERT INTO api_keys (id, key_hash, prefix, client_id, project_id, name, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
+    this
+      .#sql("INSERT INTO api_keys (id, key_hash, prefix, client_id, project_id, name, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
       .run(id, hashKey(key), key.slice(0, 10), input.clientId, input.projectId, input.name.slice(0, 100), this.#now());
     return { id, key };
   }
 
   revokeKey(id: string): boolean {
-    return Number(this.db.prepare("UPDATE api_keys SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL").run(this.#now(), id).changes) > 0;
+    return Number(this.#sql("UPDATE api_keys SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL").run(this.#now(), id).changes) > 0;
   }
 
   listKeys(): KeyInfo[] {
-    return (this.db.prepare("SELECT * FROM api_keys ORDER BY created_at").all() as Record<string, unknown>[]).map((r) => ({
+    return (this.#sql("SELECT * FROM api_keys ORDER BY created_at").all() as Record<string, unknown>[]).map((r) => ({
       id: r.id as string,
       clientId: r.client_id as string,
       projectId: r.project_id as string,
@@ -197,13 +199,13 @@ export class Store implements GatewayHooks {
   authenticate(key: string | undefined): Caller {
     const invalid = () => new GatewayError(401, "invalid_api_key", "Invalid or missing API key.");
     if (!key || !key.startsWith("pwk_") || key.length > 100) throw invalid();
-    const row = this.db.prepare("SELECT id, client_id, project_id FROM api_keys WHERE key_hash = ? AND revoked_at IS NULL").get(hashKey(key)) as
+    const row = this.#sql("SELECT id, client_id, project_id FROM api_keys WHERE key_hash = ? AND revoked_at IS NULL").get(hashKey(key)) as
       | { id: string; client_id: string; project_id: string }
       | undefined;
     if (!row) throw invalid();
     const client = this.#config.clients.find((c) => c.id === row.client_id);
     if (!client?.projects.some((p) => p.id === row.project_id)) throw invalid();
-    this.db.prepare("UPDATE api_keys SET last_used_at = ? WHERE id = ?").run(this.#now(), row.id);
+    this.#sql("UPDATE api_keys SET last_used_at = ? WHERE id = ?").run(this.#now(), row.id);
     return { keyId: row.id, clientId: row.client_id, projectId: row.project_id };
   }
 
@@ -241,13 +243,22 @@ export class Store implements GatewayHooks {
   spend(clientId: string, month: string, projectId?: string): number {
     const row = (
       projectId === undefined
-        ? this.db.prepare("SELECT COALESCE(SUM(cost_micros), 0) AS micros FROM usage_monthly WHERE month = ? AND client_id = ?").get(month, clientId)
-        : this.db.prepare("SELECT COALESCE(SUM(cost_micros), 0) AS micros FROM usage_monthly WHERE month = ? AND client_id = ? AND project_id = ?").get(month, clientId, projectId)
+        ? this.#sql("SELECT COALESCE(SUM(cost_micros), 0) AS micros FROM usage_monthly WHERE month = ? AND client_id = ?").get(month, clientId)
+        : this.#sql("SELECT COALESCE(SUM(cost_micros), 0) AS micros FROM usage_monthly WHERE month = ? AND client_id = ? AND project_id = ?").get(month, clientId, projectId)
     ) as { micros: number };
     return row.micros / 1_000_000;
   }
 
   // ---------- recording ----------
+
+  #sql(text: string): StatementSync {
+    let statement = this.#statements.get(text);
+    if (!statement) {
+      statement = this.db.prepare(text);
+      this.#statements.set(text, statement);
+    }
+    return statement;
+  }
 
   record(r: RequestRecord): void {
     const usage = r.usage ?? estimateBrokenStream(r);
@@ -260,8 +271,8 @@ export class Store implements GatewayHooks {
 
     this.db.exec("BEGIN");
     try {
-      this.db
-        .prepare(
+      this
+        .#sql(
           `INSERT INTO requests (id, ts, client_id, project_id, key_id, endpoint, model_requested, provider, provider_model, stream,
              http_status, error_code, latency_ms, input_tokens, output_tokens, usage_estimated, cost_micros, attempts_json, pii_json,
              redacted_messages, redacted_response)
@@ -290,8 +301,8 @@ export class Store implements GatewayHooks {
           store && r.redactedMessages ? JSON.stringify(r.redactedMessages) : null,
           store && r.redactedResponse !== undefined ? r.redactedResponse : null,
         );
-      this.db
-        .prepare(
+      this
+        .#sql(
           `INSERT INTO usage_monthly (month, client_id, project_id, provider, model, requests, errors, input_tokens, output_tokens, cost_micros)
            VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?, ?)
            ON CONFLICT (month, client_id, project_id, provider, model) DO UPDATE SET
@@ -299,7 +310,7 @@ export class Store implements GatewayHooks {
              output_tokens = output_tokens + excluded.output_tokens, cost_micros = cost_micros + excluded.cost_micros`,
         )
         .run(month, r.caller.clientId, r.caller.projectId, r.route?.provider ?? "-", r.route?.model ?? "-", isError, usage?.inputTokens ?? 0, usage?.outputTokens ?? 0, costMicros);
-      const pii = this.db.prepare(
+      const pii = this.#sql(
         `INSERT INTO pii_monthly (month, client_id, project_id, type, count) VALUES (?, ?, ?, ?, ?)
          ON CONFLICT (month, client_id, project_id, type) DO UPDATE SET count = count + excluded.count`,
       );
@@ -314,7 +325,7 @@ export class Store implements GatewayHooks {
   /** Delete audit rows past the retention period. Monthly totals are kept. Returns rows deleted. */
   purgeExpired(): number {
     const cutoff = this.#now() - this.#config.storage.retentionDays * DAY_MS;
-    const deleted = Number(this.db.prepare("DELETE FROM requests WHERE ts < ?").run(cutoff).changes);
+    const deleted = Number(this.#sql("DELETE FROM requests WHERE ts < ?").run(cutoff).changes);
     // secure_delete wipes the main file, but older copies of the pages can still sit in the WAL file.
     this.db.exec("PRAGMA wal_checkpoint(TRUNCATE)");
     return deleted;
@@ -323,7 +334,7 @@ export class Store implements GatewayHooks {
   // ---------- reading (dashboard) ----------
 
   recentRequests(limit: number): AuditRow[] {
-    const rows = this.db.prepare("SELECT * FROM requests ORDER BY ts DESC, rowid DESC LIMIT ?").all(Math.min(Math.max(1, limit), 500)) as Record<string, unknown>[];
+    const rows = this.#sql("SELECT * FROM requests ORDER BY ts DESC, rowid DESC LIMIT ?").all(Math.min(Math.max(1, limit), 500)) as Record<string, unknown>[];
     return rows.map((r) => ({
       id: r.id as string,
       ts: r.ts as number,
@@ -349,13 +360,13 @@ export class Store implements GatewayHooks {
   }
 
   piiTotals(month: string): PiiCounts {
-    const rows = this.db.prepare("SELECT type, SUM(count) AS n FROM pii_monthly WHERE month = ? GROUP BY type").all(month) as { type: string; n: number }[];
+    const rows = this.#sql("SELECT type, SUM(count) AS n FROM pii_monthly WHERE month = ? GROUP BY type").all(month) as { type: string; n: number }[];
     return Object.fromEntries(rows.map((r) => [r.type, r.n])) as PiiCounts;
   }
 
   usageByProject(month: string): { clientId: string; projectId: string; requests: number; errors: number; inputTokens: number; outputTokens: number; costEur: number }[] {
-    const rows = this.db
-      .prepare(
+    const rows = this
+      .#sql(
         `SELECT client_id, project_id, SUM(requests) AS requests, SUM(errors) AS errors, SUM(input_tokens) AS input_tokens,
            SUM(output_tokens) AS output_tokens, SUM(cost_micros) AS cost_micros
          FROM usage_monthly WHERE month = ? GROUP BY client_id, project_id ORDER BY client_id, project_id`,
@@ -375,7 +386,7 @@ export class Store implements GatewayHooks {
   monthlyCost(months: string[]): Record<string, number> {
     const out: Record<string, number> = {};
     for (const m of months) {
-      const row = this.db.prepare("SELECT COALESCE(SUM(cost_micros), 0) AS micros FROM usage_monthly WHERE month = ?").get(m) as { micros: number };
+      const row = this.#sql("SELECT COALESCE(SUM(cost_micros), 0) AS micros FROM usage_monthly WHERE month = ?").get(m) as { micros: number };
       out[m] = row.micros / 1_000_000;
     }
     return out;

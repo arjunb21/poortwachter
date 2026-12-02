@@ -104,10 +104,11 @@ describe("overview data", () => {
   });
 });
 
-async function dashboardServer(options: { upstreamUrl?: string } = {}) {
+async function dashboardServer(options: { upstreamUrl?: string; demo?: boolean } = {}) {
   const config = testConfig(options.upstreamUrl);
   const store = new Store({ path: ":memory:", config });
-  const app = await buildServer({ config, hooks: store, logStream: { write: () => true } as never, register: (a) => registerDashboard(a, { store, config, adminToken: ADMIN }) });
+  const register = (a: Parameters<typeof registerDashboard>[0]) => registerDashboard(a, { store, config, adminToken: ADMIN, ...(options.demo ? { demo: true } : {}) });
+  const app = await buildServer({ config, hooks: store, logStream: { write: () => true } as never, register });
   await app.listen({ port: 0, host: "127.0.0.1" });
   const address = app.server.address();
   const port = typeof address === "object" && address ? address.port : 0;
@@ -153,6 +154,13 @@ describe("dashboard API", () => {
     expect(body.clients).toHaveLength(2);
     const nov = (await (await admin(`${url}/dashboard/api/overview?month=2026-11`)).json()) as { month: string };
     expect(nov.month).toBe("2026-11");
+  });
+
+  it("says whether it is showing demo data, so the page can label it", async () => {
+    const real = (await (await admin(`${(await dashboardServer()).url}/dashboard/api/overview`)).json()) as { demo: boolean };
+    expect(real.demo).toBe(false);
+    const demo = (await (await admin(`${(await dashboardServer({ demo: true })).url}/dashboard/api/overview`)).json()) as { demo: boolean };
+    expect(demo.demo).toBe(true);
   });
 
   it("rejects a malformed month", async () => {

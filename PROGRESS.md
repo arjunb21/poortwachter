@@ -42,8 +42,8 @@ Notes for whoever resumes:
 - [x] Security review + code review of Phase 2, findings fixed
 
 ## Phase 3: dashboard + measurements
-- [ ] Dashboard (Impeccable): cost per client/project, budget status, items removed per type, recent requests (redacted)
-- [ ] Dashboard tested in Chrome (DevTools MCP)
+- [x] Dashboard (Impeccable): cost per client/project, budget status, items removed per type, recent requests (redacted). `npm run demo` serves it on synthetic data, labelled "Demo data".
+- [x] Dashboard tested in Chrome (DevTools MCP): 1440/768/375, no console errors, no overflow, Lighthouse accessibility 100, keyboard order, month select, sorting, row expansion. Impeccable finish review: one fix round (8 fixes), verdict pending below.
 - [ ] eval: Waakhond test set end to end through the gateway (per-type removal)
 - [ ] eval: latency overhead vs Ollama (median, p95)
 - [ ] eval: storage check (zero raw personal data in logs/database)
@@ -65,4 +65,6 @@ Notes for whoever resumes:
 - Text is normalized (NFKC, Unicode spaces -> space, dashes -> "-", invisible characters removed) before checking, and the normalized text is what the provider gets. Restored values come back in normalized spelling.
 - A call the app cancels is billed at its estimated input tokens (plus output received), because the provider may bill it. Attempts that failed over because of 5xx or timeouts are not billed.
 - Replies longer than `max_input_chars` are left out of the audit log rather than cut, because a cut could split a value and hide it from the detector.
+- The Impeccable finish reviewer and documenter agent types are not installed here; both ran as fresh general-purpose agents following Impeccable's own reference files (`reference/degraded/`).
+- Live Ollama tests can time out (120 s) when the machine is busy; they pass when run alone.
 - Phase 1 and Phase 2 were reviewed together, not separately. `rate-limit.ts` was written just before its test (TDD lapse).

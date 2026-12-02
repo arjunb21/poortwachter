@@ -29,6 +29,8 @@
   --board-dim: #bccbea;
   --board-lit: #1a4597;
   --board-detail: #082259;
+  --board-changed: #15397f;
+  --board-failed: #2c2a66;
   /* Data and state. */
   --data: #1c3f94;
   --ok: #146c43;
@@ -98,6 +100,8 @@ code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-si
 .band-nav a { font-weight: 600; text-decoration: none; padding: 0.375rem 0.625rem; border-radius: 3px; transition: background-color 160ms ease-out; }
 .band-nav a:hover { background: var(--sign-deep); }
 .band-tools { margin-left: auto; display: flex; align-items: center; gap: 0.75rem; }
+/* Synthetic seed data is labelled where nobody can miss it. */
+.demo-mark { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink); border: 2px solid var(--ink); border-radius: 3px; padding: 0.1rem 0.45rem; white-space: nowrap; }
 .updated { font-size: var(--step--1); color: var(--ink-2); white-space: nowrap; }
 
 select {
@@ -168,11 +172,13 @@ body[data-state="signed-out"] .band-tools { display: none; }
 /* ---------- Budgets ---------- */
 
 .budget-list { display: grid; gap: 1.25rem; }
-.client { display: grid; gap: 0.5rem; }
-.client-row, .project-row { display: grid; grid-template-columns: minmax(8rem, 1.3fr) minmax(7rem, auto) minmax(8rem, 2fr) 7.5rem; align-items: center; gap: 0.25rem 1rem; }
+/* One grid per client; rows share its columns (subgrid) so every meter starts at the same x. */
+.client { display: grid; grid-template-columns: minmax(10rem, 1.5fr) 10rem minmax(6rem, 2fr) 10.5rem; column-gap: 1rem; row-gap: 0.375rem; }
+.client-row, .project-row { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; }
 .client-row { padding: 0.625rem 0.75rem; border-radius: 3px; background: var(--ground); }
-.client-name { font-weight: 700; font-size: var(--step-1); }
-.project-row { padding: 0.125rem 0.75rem 0.125rem 1.75rem; color: var(--ink-2); }
+.client-name { font-weight: 700; font-size: var(--step-1); line-height: 1.25; }
+.project-row { padding: 0.125rem 0.75rem; color: var(--ink-2); }
+.project-row .project-name { padding-left: 1rem; }
 .project-name { font-weight: 500; }
 .amount { text-align: right; white-space: nowrap; }
 .amount strong { font-weight: 700; color: var(--ink); }
@@ -182,9 +188,11 @@ body[data-state="signed-out"] .band-tools { display: none; }
 .project-row .meter { height: 0.375rem; }
 .meter-fill { position: absolute; inset: 0 auto 0 0; background: var(--data); border-radius: 2px; transition: width 220ms cubic-bezier(0.16, 1, 0.3, 1); }
 .meter-mark { position: absolute; top: -0.25rem; bottom: -0.25rem; width: 2px; background: var(--ink); }
-.meter-limit { position: absolute; top: -0.3rem; bottom: -0.3rem; width: 2px; background: var(--bad); }
-.is-warning .meter-fill { background: var(--warn); }
-.is-exceeded .meter-fill { background: var(--bad); }
+.meter-limit { position: absolute; top: -0.3rem; bottom: -0.3rem; width: 3px; background: var(--bad); }
+.meter-over { position: absolute; top: 0; bottom: 0; background: var(--ink); border-radius: 0 2px 2px 0; }
+/* State colour only on a row that has that state: a project without its own budget stays neutral. */
+.client.is-warning .client-row .meter-fill, .project-row.is-warning .meter-fill { background: var(--warn); }
+.client.is-exceeded .client-row .meter-fill, .project-row.is-exceeded .meter-fill { background: var(--bad); }
 
 .status { display: inline-flex; align-items: center; gap: 0.4rem; font-size: var(--step--1); font-weight: 600; white-space: nowrap; }
 .status::before { content: ""; width: 0.6rem; height: 0.6rem; border-radius: 1px; background: currentColor; flex: none; }
@@ -202,6 +210,9 @@ body[data-state="signed-out"] .band-tools { display: none; }
 .client.is-exceeded .client-row .meter { background: rgb(255 255 255 / 0.3); }
 .client.is-exceeded .client-row .meter-fill { background: #fff; }
 .client.is-exceeded .client-row .meter-mark { background: rgb(255 255 255 / 0.75); }
+/* On the red plate: the budget is a full-height white line, the overrun past it is ink. */
+.client.is-exceeded .client-row .meter-limit { background: #fff; top: -0.4rem; bottom: -0.4rem; }
+.client.is-exceeded .client-row .meter-over { background: var(--ink); }
 .client.is-warning .client-row { background: var(--warn-tint); }
 
 /* ---------- Personal data ---------- */
@@ -223,13 +234,14 @@ body[data-state="signed-out"] .band-tools { display: none; }
 .panel-cost .panel-head h2 { padding-top: 0.25rem; }
 .panel-cost .panel-note { flex-basis: auto; padding: 0.35rem 0 0; }
 .history { margin: 0 0 0 auto; }
-.history-bars { list-style: none; margin: 0; padding: 0; display: flex; align-items: flex-end; gap: 0.375rem; height: 4.25rem; }
-.history-bars li { display: grid; grid-template-rows: 1fr auto; justify-items: center; gap: 0.25rem; height: 100%; width: 2.75rem; }
+.history-bars { list-style: none; margin: 0; padding: 0; display: flex; align-items: flex-end; gap: 0.5rem; height: 5.5rem; }
+.history-bars li { display: grid; grid-template-rows: auto 1fr auto; justify-items: center; gap: 0.2rem; height: 100%; width: 3.5rem; }
 .history-bar { align-self: end; width: 100%; min-height: 2px; background: var(--rule-strong); border-radius: 2px 2px 0 0; }
 .history-bars li.is-current .history-bar { background: var(--data); }
 .history-month { font-size: 0.75rem; color: var(--ink-3); }
 .history-bars li.is-current .history-month { color: var(--ink); font-weight: 700; }
-.history-value { font-size: 0.75rem; font-weight: 700; }
+.history-value { font-size: 0.75rem; font-weight: 600; color: var(--ink-2); }
+.history-bars li.is-current .history-value { color: var(--ink); font-weight: 700; }
 
 .table-wrap { overflow-x: auto; }
 .data-table { width: 100%; border-collapse: collapse; }
@@ -268,7 +280,16 @@ body[data-state="signed-out"] .band-tools { display: none; }
 .board-row { transition: background-color 200ms ease-out; }
 .board-row:hover { background: var(--board-row); }
 .board-row.is-open { background: var(--board-row); }
+/* A platform change holds its highlight; a departure that never left is tinted towards red. */
+.board-row.is-changed { background: var(--board-changed); }
+.board-row.is-failed { background: var(--board-failed); }
 .board-row.is-new { background: var(--board-lit); }
+.row-flag { display: block; margin: 0.2rem 0 0 1.375rem; font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #fff; }
+.board-row.is-failed .row-flag { color: #ffb3ad; }
+.board-more { padding: 0.75rem 1.5rem 0.5rem; }
+.button-board { background: transparent; color: #fff; border-color: var(--board-dim); }
+.button-board:hover { background: #fff; color: var(--board); }
+.button-board:focus-visible { outline: 3px solid var(--sign); outline-offset: 2px; }
 .board-row.is-new .row-new { display: inline-block; }
 .row-new { display: none; margin-left: 0.5rem; font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--board); background: #fff; padding: 0.05rem 0.35rem; border-radius: 2px; }
 
@@ -288,10 +309,9 @@ body[data-state="signed-out"] .band-tools { display: none; }
 .platform { display: inline-flex; align-items: center; min-height: 1.75rem; padding: 0.1rem 0.5rem; background: #fff; color: var(--board); font-weight: 700; border-radius: 3px; }
 .platform-old { background: transparent; color: var(--board-dim); border: 1.5px solid var(--board-dim); text-decoration: line-through; text-decoration-thickness: 2px; font-weight: 500; }
 .via .icon { width: 1rem; height: 1rem; color: var(--board-dim); }
-.via-model { display: block; font-size: 0.75rem; color: var(--board-dim); margin-top: 0.15rem; }
-.changed { font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--board-dim); }
+.via-model { font-size: 0.75rem; color: var(--board-dim); }
 
-.removed { display: flex; flex-wrap: wrap; gap: 0.25rem; max-width: 18rem; white-space: normal; }
+.removed { display: flex; flex-wrap: wrap; gap: 0.25rem; max-width: 24rem; white-space: normal; }
 .removed span { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.02em; border: 1px solid var(--board-dim); border-radius: 2px; padding: 0 0.3rem; }
 
 .board .status { font-size: var(--step--1); }
@@ -334,9 +354,9 @@ tbody[aria-busy="true"]:empty { display: block; height: 8rem; margin: 0 1.5rem; 
 @media (max-width: 860px) {
   .band-inner { flex-wrap: wrap; gap: 0.5rem 1rem; padding-block: 0.5rem; }
   .band-nav { order: 3; width: 100%; overflow-x: auto; margin-inline: -0.625rem; }
-  .band-tools { gap: 0.5rem; }
-  .updated { display: none; }
-  .client-row, .project-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .band-tools { gap: 0.5rem; flex-wrap: wrap; justify-content: flex-end; }
+  .client { grid-template-columns: minmax(0, 1fr) auto; }
+  .project-row .project-name { padding-left: 0.75rem; }
   .client-row .meter, .project-row .meter { grid-column: 1 / -1; }
   .client-row .status, .project-row .status { grid-column: 2; grid-row: 1; justify-self: end; }
   .client-row .amount, .project-row .amount { grid-column: 1 / -1; text-align: left; }
@@ -344,6 +364,20 @@ tbody[aria-busy="true"]:empty { display: block; height: 8rem; margin: 0 1.5rem; 
   .history { margin: 0.5rem 0 0; flex-basis: 100%; }
   .col-model, .col-tokens { display: none; }
   .detail { grid-template-columns: minmax(0, 1fr); padding-left: 1.5rem; }
+
+  /* The board becomes one card per departure, so every column stays on screen. Tablet: four columns. */
+  .board-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .board-table, .board-table tbody { display: block; }
+  .board-row { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr) minmax(0, 1fr) auto; gap: 0.375rem 1rem; padding: 0.75rem 1.5rem; border-bottom: 1px solid var(--board-rule); }
+  .board-table .board-row td { padding: 0; border: 0; white-space: normal; }
+  .board-table .board-row td:first-child, .board-table .board-row td:last-child { padding: 0; }
+  .board-row .cell-time { grid-column: 1; grid-row: 1 / span 2; }
+  .board-row .cell-who { grid-column: 2; grid-row: 1; }
+  .board-row .cell-via { grid-column: 2; grid-row: 2; }
+  .board-row .cell-removed { grid-column: 3; grid-row: 1 / span 2; }
+  .board-row .cell-status { grid-column: 4; grid-row: 1; justify-self: end; }
+  .board-row .cell-cost { grid-column: 4; grid-row: 2; justify-self: end; }
+  .detail-row:not([hidden]), .detail-row td { display: block; }
 }
 
 @media (max-width: 560px) {
@@ -351,6 +385,30 @@ tbody[aria-busy="true"]:empty { display: block; height: 8rem; margin: 0 1.5rem; 
   .panel { padding: 1rem; }
   .brand-name { font-size: var(--step-1); }
   .refresh-label { display: none; }
+  /* Three rows: brand, demo marker and update time; then the controls; then the sections. */
+  .band-tools { display: contents; }
+  .band-inner { column-gap: 0.5rem; }
+  .updated { order: 1; margin-left: auto; }
+  .month-field { order: 2; flex: 1 1 auto; }
+  .month-field select { width: 100%; }
+  #refresh, #signout { order: 2; }
+  .history, .history-bars { width: 100%; }
+  .history-bars li { flex: 1 1 0; width: auto; min-width: 0; }
+  /* Cost: one row per project, with its cost; counts are in the note above the table. */
+  .col-requests, .col-errors { display: none; }
+  .data-table td { white-space: normal; }
+  .data-table td.cost-cell, .data-table tfoot td { white-space: nowrap; }
+  /* Phone: time and status on top, then who, route, what was removed and cost. */
+  .board-row { grid-template-columns: minmax(0, 1fr) auto; padding: 0.875rem 1rem; }
+  .board-row .cell-time { grid-column: 1; grid-row: 1; }
+  .board-row .cell-status { grid-column: 2; grid-row: 1; align-self: center; }
+  .board-row .cell-who { grid-column: 1 / -1; grid-row: 2; }
+  .board-row .cell-via { grid-column: 1 / -1; grid-row: 3; }
+  .board-row .cell-removed { grid-column: 1; grid-row: 4; }
+  .board-row .cell-cost { grid-column: 2; grid-row: 4; align-self: end; }
+  .board-table .board-row .cell-who, .board-table .board-row .cell-via, .board-table .board-row .cell-removed { padding-left: 1.375rem; }
+  .board-more { padding-inline: 1rem; }
+  .detail { padding-left: 1rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,0 +1,78 @@
+# Demo configuration for `npm run demo`. Everything here is fictional:
+# the "Voorbeeld" (Dutch for "example") clients, their budgets and the prices.
+# The demo never calls a cloud provider: the "cloud" route points at a closed
+# local port, so requests for "assistant-cloud" fail over to the local model.
+
+server:
+  host: 127.0.0.1
+  port: 8788
+
+storage:
+  path: ./data/demo.db
+  retention_days: 400
+
+providers:
+  local:
+    type: ollama
+    base_url: http://127.0.0.1:11434
+    timeout_ms: 120000
+  cloud:
+    type: openai
+    base_url: http://127.0.0.1:9/v1      # nothing listens here: this route is always down
+    api_key_env: DEMO_CLOUD_KEY_NEVER_SET
+    timeout_ms: 2000
+
+models:
+  - name: assistant
+    routes:
+      - provider: local
+        model: gemma4:e2b
+  - name: assistant-cloud
+    routes:
+      - provider: cloud
+        model: example-cloud-model
+      - provider: local
+        model: gemma4:e2b
+
+prices:
+  currency: EUR
+  models:
+    # Example rates for the demo only. They are not real provider prices.
+    - provider: local
+      model: gemma4:e2b
+      input_per_million: 0.10
+      output_per_million: 0.40
+    - provider: cloud
+      model: example-cloud-model
+      input_per_million: 2.50
+      output_per_million: 10.00
+
+clients:
+  - id: verzekeringen
+    name: Voorbeeld Verzekeringen
+    budget: { monthly: 40, warn_at_percent: 80 }
+    projects:
+      - id: claims-assistant
+        name: Claims assistant
+        budget: { monthly: 30, warn_at_percent: 80 }
+      - id: customer-mail
+        name: Customer e-mail drafts
+  - id: logistiek
+    name: Voorbeeld Logistiek
+    budget: { monthly: 60, warn_at_percent: 80 }
+    projects:
+      - id: planning-bot
+        name: Planning bot
+      - id: hr-assistant
+        name: HR assistant
+        budget: { monthly: 15, warn_at_percent: 75 }
+  - id: studio
+    name: Studio Voorbeeld
+    budget: { monthly: 25, warn_at_percent: 80 }
+    projects:
+      - id: website-chat
+        name: Website chat
+
+dashboard:
+  enabled: true
+  admin_token_env: POORTWACHTER_ADMIN_TOKEN

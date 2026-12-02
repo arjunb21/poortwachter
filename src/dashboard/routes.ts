@@ -24,6 +24,8 @@ export interface DashboardOptions {
   store: Store;
   config: Config;
   adminToken: string;
+  /** The data is the synthetic demo seed (`npm run demo`): the page labels it as such. */
+  demo?: boolean;
 }
 
 const PUBLIC_DIR = join(import.meta.dirname, "public");
@@ -114,7 +116,7 @@ export function registerDashboard(app: FastifyInstance, options: DashboardOption
   app.get<{ Querystring: { month?: string } }>("/dashboard/api/overview", { onRequest: requireAdmin }, async (req) => {
     const month = req.query.month ?? monthOf(Date.now());
     if (!MONTH.test(month)) throw new GatewayError(400, "invalid_request", "month must look like 2026-12.");
-    return buildOverview(store, config, month, Date.now());
+    return { ...buildOverview(store, config, month, Date.now()), demo: options.demo === true };
   });
 
   app.get<{ Querystring: { limit?: string } }>("/dashboard/api/requests", { onRequest: requireAdmin }, async (req) => {
