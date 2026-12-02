@@ -5,6 +5,7 @@
  * ignored setting, and secrets are only ever *names* of environment variables.
  */
 import { readFileSync } from "node:fs";
+import { isIP } from "node:net";
 import { parse as parseYaml } from "yaml";
 import { z } from "zod";
 
@@ -28,24 +29,50 @@ const budget = z
   })
   .transform((b) => ({ monthly: b.monthly, warnAtPercent: b.warn_at_percent }));
 
+/** A proxy address for trust_proxy: an IP, a range in CIDR notation, or one of proxy-addr's names. */
+function isProxyAddress(entry: string): boolean {
+  if (["loopback", "linklocal", "uniquelocal"].includes(entry)) return true;
+  const [ip = "", prefix, extra] = entry.split("/");
+  const version = isIP(ip);
+  if (version === 0 || extra !== undefined) return false;
+  if (prefix === undefined) return true;
+  return /^\d{1,3}$/.test(prefix) && Number(prefix) <= (version === 4 ? 32 : 128);
+}
+
+const OFFICIAL_URL = { openai: "https://api.openai.com/v1", anthropic: "https://api.anthropic.com" } as const;
+const isLoopback = (url: string) => ["localhost", "127.0.0.1", "[::1]"].includes(new URL(url).hostname);
+
+/**
+ * A provider that is sent an API key. The default key variable (OPENAI_API_KEY, ANTHROPIC_API_KEY)
+ * is only used for the official address: a custom base_url must name its own variable, so the real
+ * key is never sent to another server by accident. Plain http is refused, except on this machine.
+ */
+const keyedProvider = <T extends "openai" | "anthropic">(type: T) =>
+  z
+    .strictObject({
+      type: z.literal(type),
+      base_url: httpUrl.default(OFFICIAL_URL[type]),
+      api_key_env: envName.optional(),
+      timeout_ms: z.number().int().positive().default(120_000),
+    })
+    .superRefine((p, ctx) => {
+      if (p.base_url !== OFFICIAL_URL[type] && p.api_key_env === undefined) {
+        ctx.addIssue({ code: "custom", path: ["api_key_env"], message: `set api_key_env for a custom base_url, so the default ${type === "openai" ? "OPENAI_API_KEY" : "ANTHROPIC_API_KEY"} is never sent to another server` });
+      }
+      if (p.base_url.startsWith("http://") && !isLoopback(p.base_url)) {
+        ctx.addIssue({ code: "custom", path: ["base_url"], message: "use https: the API key would travel unencrypted (plain http is only allowed on this machine)" });
+      }
+    })
+    .transform((p) => ({ ...p, api_key_env: p.api_key_env ?? (type === "openai" ? "OPENAI_API_KEY" : "ANTHROPIC_API_KEY") }));
+
 const provider = z.discriminatedUnion("type", [
   z.strictObject({
     type: z.literal("ollama"),
     base_url: httpUrl.default("http://127.0.0.1:11434"),
     timeout_ms: z.number().int().positive().default(120_000),
   }),
-  z.strictObject({
-    type: z.literal("openai"),
-    base_url: httpUrl.default("https://api.openai.com/v1"),
-    api_key_env: envName.default("OPENAI_API_KEY"),
-    timeout_ms: z.number().int().positive().default(120_000),
-  }),
-  z.strictObject({
-    type: z.literal("anthropic"),
-    base_url: httpUrl.default("https://api.anthropic.com"),
-    api_key_env: envName.default("ANTHROPIC_API_KEY"),
-    timeout_ms: z.number().int().positive().default(120_000),
-  }),
+  keyedProvider("openai"),
+  keyedProvider("anthropic"),
 ]);
 
 const schema = z.strictObject({
@@ -55,8 +82,13 @@ const schema = z.strictObject({
       port: z.number().int().min(0).max(65535).default(8787),
       body_limit_kb: z.number().int().positive().max(10_240).default(512),
       // false: use the connection's address. A list: read the client address from X-Forwarded-For when the
-      // connection comes from one of these proxy addresses or ranges. true trusts any sender: avoid it.
-      trust_proxy: z.union([z.boolean(), z.array(z.string().min(1)).min(1)]).default(false),
+      // connection comes from one of these proxy addresses or ranges. true is refused: it would believe
+      // any sender's X-Forwarded-For.
+      trust_proxy: z
+        .union([z.literal(false), z.array(z.string().refine(isProxyAddress, { error: (i) => `not an IP address or range: ${String(i.input)}` })).min(1)], {
+          error: "trust_proxy must be false or a list of proxy addresses, such as [\"127.0.0.1\"]",
+        })
+        .default(false),
     })
     .default({ host: "127.0.0.1", port: 8787, body_limit_kb: 512, trust_proxy: false }),
   rate_limit: z
@@ -126,7 +158,7 @@ export interface Budget {
 }
 
 export interface Config {
-  server: { host: string; port: number; bodyLimitBytes: number; trustProxy: boolean | string[] };
+  server: { host: string; port: number; bodyLimitBytes: number; trustProxy: false | string[] };
   rateLimit: { requestsPerMinute: number };
   privacy: { placeholderLanguage: "nl" | "en"; maxInputChars: number };
   storage: { path: string; retentionDays: number; storeRedactedContent: boolean };

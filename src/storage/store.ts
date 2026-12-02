@@ -16,6 +16,7 @@ import { chmodSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync, type StatementSync } from "node:sqlite";
 import type { Config } from "../config.ts";
+import { budgetLevel, percentUsed } from "../budget.ts";
 import { GatewayError } from "../errors.ts";
 import type { BudgetStatus, Caller, GatewayHooks, RequestRecord } from "../hooks.ts";
 import type { PiiCounts } from "../privacy/redactor.ts";
@@ -216,37 +217,42 @@ export class Store implements GatewayHooks {
     const client = this.#config.clients.find((c) => c.id === caller.clientId);
     if (!client) throw new GatewayError(401, "invalid_api_key", "Invalid or missing API key.");
     const project = client.projects.find((p) => p.id === caller.projectId);
-    const checks = [{ label: `client ${client.id}`, budget: client.budget, spent: this.spend(client.id, month) }];
-    if (project?.budget) checks.push({ label: `project ${project.id}`, budget: project.budget, spent: this.spend(client.id, month, project.id) });
+    const checks = [{ label: `client ${client.id}`, budget: client.budget, micros: this.spendMicros(client.id, month) }];
+    if (project?.budget) checks.push({ label: `project ${project.id}`, budget: project.budget, micros: this.spendMicros(client.id, month, project.id) });
 
     const cur = this.#config.prices.currency;
     const money = (n: number) => `${cur} ${n.toFixed(2)}`;
     for (const c of checks) {
-      if (c.spent >= c.budget.monthly) {
+      if (budgetLevel(c.micros, c.budget) === "exceeded") {
         throw new GatewayError(
           402,
           "budget_exceeded",
-          `The monthly budget for ${c.label} is used up (${money(c.spent)} of ${money(c.budget.monthly)}). It resets on the 1st (UTC).`,
+          `The monthly budget for ${c.label} is used up (${money(c.micros / 1_000_000)} of ${money(c.budget.monthly)}). It resets on the 1st (UTC).`,
         );
       }
     }
     const warnings = checks
-      .filter((c) => (c.spent / c.budget.monthly) * 100 >= c.budget.warnAtPercent)
+      .filter((c) => budgetLevel(c.micros, c.budget) === "warning")
       .map((c) => {
         const who = c.label.charAt(0).toUpperCase() + c.label.slice(1);
-        return `${who} has used ${Math.floor((c.spent / c.budget.monthly) * 100)}% of its monthly budget (${money(c.spent)} of ${money(c.budget.monthly)}).`;
+        return `${who} has used ${percentUsed(c.micros, c.budget)}% of its monthly budget (${money(c.micros / 1_000_000)} of ${money(c.budget.monthly)}).`;
       });
     return warnings.length > 0 ? { warning: warnings.join(" ") } : {};
   }
 
   /** Spend in currency units for a client (or one of its projects) in a month "YYYY-MM". */
   spend(clientId: string, month: string, projectId?: string): number {
+    return this.spendMicros(clientId, month, projectId) / 1_000_000;
+  }
+
+  /** Spend in whole micro-units, the unit budgets are checked in. */
+  spendMicros(clientId: string, month: string, projectId?: string): number {
     const row = (
       projectId === undefined
         ? this.#sql("SELECT COALESCE(SUM(cost_micros), 0) AS micros FROM usage_monthly WHERE month = ? AND client_id = ?").get(month, clientId)
         : this.#sql("SELECT COALESCE(SUM(cost_micros), 0) AS micros FROM usage_monthly WHERE month = ? AND client_id = ? AND project_id = ?").get(month, clientId, projectId)
     ) as { micros: number };
-    return row.micros / 1_000_000;
+    return Number(row.micros);
   }
 
   // ---------- recording ----------

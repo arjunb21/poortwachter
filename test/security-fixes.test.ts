@@ -1,4 +1,5 @@
 /** Regression tests for the Phase 1+2 security review findings. */
+import { estimateTokens } from "../src/providers/http.ts";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, statSync } from "node:fs";
 import { connect } from "node:net";
 import { tmpdir } from "node:os";
@@ -156,6 +157,26 @@ describe("a request the app cancels", () => {
     expect(row?.errorCode).toBe("client_closed");
     expect(row?.inputTokens).toBeGreaterThan(1000);
     expect(row?.costEur).toBeGreaterThan(0);
+  });
+  it("mid-stream is charged for all the text that streamed, also when the reply is too long to store", async () => {
+    const provider = new ScriptedProvider();
+    const chunk = "Dit is een lange zin zonder persoonsgegevens. ";
+    provider.streamImpl = async function* (call) {
+      for (let i = 0; i < 100; i++) yield { type: "text", text: chunk };
+      await hang(call.signal);
+    };
+    // 4,600 characters streamed, more than max_input_chars, so the reply is not stored in the audit log.
+    const gw = await gatewayWith(provider, { store: true, config: { privacy: { max_input_chars: 1000 } } });
+    const res = await post(gw.url, gw.key, bodyFor("openai", "s", "Vat samen.", true));
+    const reader = res.body!.getReader();
+    let received = 0;
+    while (received < chunk.length * 100) received += ((await reader.read()).value ?? new Uint8Array()).length;
+    await reader.cancel();
+    await settle();
+    const [row] = gw.store!.recentRequests(1);
+    expect(row?.errorCode).toBe("client_closed");
+    expect(row?.redactedResponse).toContain("not stored");
+    expect(row?.outputTokens).toBeGreaterThanOrEqual(estimateTokens(chunk.repeat(100)));
   });
 });
 

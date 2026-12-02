@@ -92,7 +92,7 @@ Each entry: what was decided, what else was considered, and why. Written so it c
 
 ## D10. Every request is audited, with redacted content only
 
-**Decided:** every request gets an audit row: client, project, key id, model, route and attempts, status, latency, tokens, cost, the number of items removed per type, and the redacted messages and reply. Refused requests (budget, rate limit, size) are audited too. `store_redacted_content: false` keeps metadata and counts only. Rows older than `retention_days` are deleted, with SQLite `secure_delete` on and a WAL checkpoint after each purge.
+**Decided:** every request gets an audit row: client, project, key id, model, route and attempts, status, latency, tokens, cost, the number of items removed per type, and the redacted messages and reply. Refusals inside the handler (budget, unknown model, input over `max_input_chars`) are audited too; requests refused before it (wrong key, rate limit, body over the size limit) appear only in the server log. `store_redacted_content: false` keeps metadata and counts only. Rows older than `retention_days` are deleted, with SQLite `secure_delete` on and a WAL checkpoint after each purge.
 
 **Alternatives:** audit only successful calls; store full content encrypted; no content at all.
 
@@ -120,7 +120,7 @@ Each entry: what was decided, what else was considered, and why. Written so it c
 
 ## D13. A cancelled call is billed at its estimate
 
-**Decided:** when the app disconnects mid-request, the gateway aborts the provider call and records it as 499, billed at its estimated input tokens plus any output already received.
+**Decided:** when the app disconnects mid-request, the gateway aborts the provider call and records it as 499, billed at its estimated input tokens plus any output already received. The output estimate uses all the text that actually streamed, also when the reply was too long to store in the audit log.
 
 **Alternatives:** bill nothing for cancelled calls.
 
@@ -136,7 +136,7 @@ Each entry: what was decided, what else was considered, and why. Written so it c
 
 ## D15. The dashboard: served by the gateway, vanilla code, strict CSP
 
-**Decided:** a single page at `/dashboard/`, plain HTML, CSS and JavaScript with no build step. It is served from memory with `Content-Security-Policy: default-src 'none'; script-src 'self'; …`, and every value is written with `textContent`. It is protected by a separate admin token (at least 16 characters, compared in constant time, 10 wrong tries per minute per IP), never by a virtual key.
+**Decided:** a single page at `/dashboard/`, plain HTML, CSS and JavaScript with no build step. It is served from memory with `Content-Security-Policy: default-src 'none'; script-src 'self'; …`, and every value is written with `textContent`. It is protected by a separate admin token (at least 16 characters, compared in constant time, 10 wrong tries per minute per client address, IPv6 grouped by /64; behind a reverse proxy, `trust_proxy` lists the proxy so each client counts on its own), never by a virtual key.
 
 **Alternatives:** a React app; no dashboard (only the API); reusing virtual keys for admin access.
 

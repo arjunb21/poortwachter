@@ -4,7 +4,9 @@
  * - The page and its assets hold no data, so they are served without a token.
  *   Every number comes from /dashboard/api/*, which needs the admin token.
  * - The token is compared in constant time (on SHA-256 digests, so lengths match).
- *   After 10 wrong tokens in a minute from one address, further tries get 429.
+ *   After 10 wrong tokens in a minute from one client address (IPv6: one /64), further
+ *   tries get 429. Behind a reverse proxy, server.trust_proxy must list it, or all clients
+ *   share the proxy's address.
  * - Assets are read into memory at start-up and served from that list only, so
  *   no request path ever reaches the file system.
  * - A strict Content Security Policy allows only this server's own script,

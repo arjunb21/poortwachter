@@ -43,13 +43,13 @@ A plain-language walk through every step is in [EXPLAINED.md](EXPLAINED.md); the
 - **Virtual keys** per client and project, stored as hashes. Provider keys come only from environment variables.
 - **Cost and budgets** per client and project, from prices you configure. A warning header at a set percentage, and a hard stop (402) at the limit.
 - **Failover** to the next provider when one is unreachable, times out or answers with a server error.
-- **Audit log** of every request with metadata and redacted content only, deleted after a retention period.
+- **Audit log** of every chat request from a known key, refusals for budget, model and input length included, with metadata and redacted content only, deleted after a retention period.
 - **Dashboard** with budgets, items removed per type, cost per project and recent requests.
 - One YAML config file, SQLite storage, request size and rate limits, safe error messages. An optional Dockerfile.
 
 ## Quick start
 
-Needs Node 24 or later (developed on Node 26) and, for a fully local setup, [Ollama](https://ollama.com).
+Needs Node 24.2 or later (developed on Node 26) and, for a fully local setup, [Ollama](https://ollama.com).
 
 ```bash
 git clone --recurse-submodules https://github.com/arjunb21/poortwachter.git
@@ -83,7 +83,7 @@ The key is printed once; give it to the app. To turn on the dashboard, set an ad
 export POORTWACHTER_ADMIN_TOKEN="$(openssl rand -hex 24)"
 ```
 
-**Just want to look?** `npm run demo` starts a gateway with six months of invented data and prints the dashboard address and a token. If Ollama is running, it also sends a few live requests through it.
+**Just want to look?** `npm run demo` starts a gateway with six months of invented data and prints the dashboard address and a fresh admin token (or uses the one in `POORTWACHTER_ADMIN_TOKEN` without printing it). If Ollama is running, it also sends a few live requests through it.
 
 ## Switch an app over: one line
 
@@ -102,7 +102,7 @@ const client = new Anthropic({ baseURL: "http://127.0.0.1:8787", apiKey: process
 client = OpenAI(base_url="http://127.0.0.1:8787/v1", api_key=os.environ["POORTWACHTER_KEY"])
 ```
 
-The `model` field is one of the model names in your config (such as `assistant`); Poortwachter decides which provider and model answer it. Every response carries `x-poortwachter-request-id` and `x-poortwachter-redactions` (for example `PERSOON=1,BSN=1`), and `x-poortwachter-budget-warning` once a budget passes its warning level.
+The `model` field is one of the model names in your config (such as `assistant`); Poortwachter decides which provider and model answer it. Chat responses carry `x-poortwachter-request-id`; once the text has been checked they also carry `x-poortwachter-redactions` (for example `PERSOON=1,BSN=1`), and `x-poortwachter-budget-warning` once a budget passes its warning level.
 
 ## Results
 
@@ -136,10 +136,12 @@ Read these before relying on it.
 
 - **The detector misses some names.** It works from rules and name lists, not a language model. A name it does not recognise, especially an uncommon one without a cue such as "mevrouw" or "Beste", goes to the provider as written, and into the audit log as written. On the held-out texts that was 5 of 98 names sent whole and 7 at least partly (a surname left next to a placeholder), plus 2 of 26 phone numbers, 1 postcode and 1 date of birth. Structured numbers (BSN, IBAN) are far more reliable than names.
 - **Only the types listed above.** Other identifiers (licence plates, passport numbers, customer numbers, medical details) are not detected.
-- **Budget overshoot under concurrency.** The budget is checked before a call and the cost is booked after it, so many calls at once can overshoot by at most their combined output. The overshoot is recorded, and the next call is refused.
+- **Budget overshoot under concurrency.** The budget is checked before a call and the cost is booked after it, so calls running at the same time can together go over the budget by their combined output. When apps do not set `max_tokens`, that output is limited only by the model. The overshoot is recorded, and the next call is refused.
 - **Normalized text.** Text is normalized (Unicode NFKC, plain spaces and hyphens, invisible characters removed) before checking, and the provider receives that version. Restored values come back in that spelling.
 - **Input size.** Texts over `privacy.max_input_chars` (100,000 by default) are refused, because the detector slows down sharply on texts with very many hits.
 - **Failed logins are not rate-limited per IP** on the API endpoints (the dashboard's are). Put a reverse proxy with IP limits in front when the gateway is reachable from outside.
+- **Placeholders come back wherever the model writes them.** If a model is tricked by text it is summarising into writing `[BSN_1]` inside a link or image address, the app receives the real BSN there. Treat model output as untrusted when you render it, as you would without Poortwachter.
+- **Rate-limited and oversized requests are not in the audit log.** Requests refused before they reach the gateway's handler (wrong key, rate limit, a body over `body_limit_kb`) appear only in the server log, as method, path and status.
 - **Text only.** Images, audio, files and tool calls are refused with a clear error rather than passed through unchecked.
 - **One machine.** SQLite and in-memory rate limits assume one gateway process.
 - **Prices are yours.** Cost uses the prices in your config, not provider invoices.
@@ -163,8 +165,9 @@ gateway.example.nl {
 }
 ```
 
-- Set `server.trust_proxy` to the proxy's address, for example `["127.0.0.1"]` when Caddy runs on the same machine. The gateway then reads each client's own IP from the proxy, so the dashboard's limit on wrong admin tokens applies per client: without it, all clients share the proxy's IP and ten wrong guesses from anyone lock the admin out for a minute. Do not use `true`, which believes any sender's `X-Forwarded-For`.
+- Set `server.trust_proxy` to the proxy's address, for example `["127.0.0.1"]` when Caddy runs on the same machine. The gateway then reads each client's own IP from the proxy, so the dashboard's limit on wrong admin tokens applies per client: without it, all clients share the proxy's IP and ten wrong guesses from anyone lock the admin out for a minute. `true` is refused, because it would believe any sender's `X-Forwarded-For`.
 - Limit requests per IP at the proxy as well; the gateway's own limit is per key.
+- An `openai` or `anthropic` provider with a custom `base_url` (a self-hosted model, a company proxy) must name its own `api_key_env`, so the real OpenAI or Anthropic key is never sent to it by accident, and must use https unless it runs on the same machine.
 - Keep the dashboard on an internal network or behind your single sign-on if you can. It has its own token, but it shows every client's costs.
 - Back up the database file (`storage.path`). It holds keys (as hashes), usage and the audit log.
 
@@ -191,7 +194,7 @@ Its config is `docker/poortwachter.yaml`. Create keys with `docker compose exec 
 | `npm run eval` | The end-to-end measurement; writes `eval/RESULTS.md`. |
 | `npm run check` | Lint, type check and all tests. |
 
-All commands take `--config <file>` (default `poortwachter.yaml`).
+`npm start` and `npm run keys` take `--config <file>` (default `poortwachter.yaml`). The demo uses its own config in `demo/`.
 
 ## Development
 

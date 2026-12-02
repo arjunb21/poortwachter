@@ -125,8 +125,10 @@ async function load() {
     $("updated").textContent = `Updated ${new Date(overview.generatedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`;
   } catch (err) {
     if (seq !== state.loadSeq) return;
-    if (err instanceof AuthError) {
-      signOut(err.message);
+    // A wrong token signs out. Too many wrong tokens from this address (429) is temporary: keep a token
+    // that already worked, but a token that never loaded anything is treated as a failed sign-in.
+    if (err instanceof AuthError || (err instanceof RateLimitError && !state.overview)) {
+      signOut(err instanceof RateLimitError ? `${err.message} Wait a minute, then try again.` : err.message);
       return;
     }
     showBanner(`Could not load the dashboard: ${err.message} It tries again every 30 seconds.`);
@@ -191,7 +193,7 @@ function meter(spent, scale, { warnAt, limit } = {}) {
 
 function statusLabel(status, percent) {
   if (!status) return el("span", { className: "status status-none", text: "No own budget" });
-  const text = status === "ok" ? STATUS_TEXT.ok : `${STATUS_TEXT[status]} · ${Math.floor(percent)}%`;
+  const text = status === "ok" ? STATUS_TEXT.ok : `${STATUS_TEXT[status]} · ${percent}%`;
   return el("span", { className: `status status-${status}`, text });
 }
 
@@ -210,12 +212,11 @@ function renderBudgets() {
     ...clients.map((c) => {
       // One fixed scale per client: its budget, or what it spent if that is more. Project rows use the same scale.
       const scale = Math.max(c.budgetEur, c.spentEur);
-      const percent = (c.spentEur / c.budgetEur) * 100;
       const row = el("div", { className: "client-row" }, [
         el("span", { className: "client-name", text: c.name }),
         el("span", { className: "amount" }, [el("strong", { text: formatMoney(c.spentEur) }), el("span", { className: "of", text: ` of ${formatMoney(c.budgetEur)}` })]),
         meter(c.spentEur, scale, { warnAt: (c.budgetEur * c.warnAtPercent) / 100, limit: c.budgetEur }),
-        statusLabel(c.status, percent),
+        statusLabel(c.status, c.percentUsed),
       ]);
       row.setAttribute("aria-label", `${c.name}: ${formatMoney(c.spentEur)} of ${formatMoney(c.budgetEur)}, ${STATUS_TEXT[c.status].toLowerCase()}`);
       const projects = c.projects.map((p) =>
@@ -226,7 +227,7 @@ function renderBudgets() {
             p.budgetEur !== null ? el("span", { className: "of", text: ` of ${formatMoney(p.budgetEur)}` }) : null,
           ]),
           meter(p.spentEur, scale, p.budgetEur !== null ? { limit: p.budgetEur } : {}),
-          statusLabel(p.status, p.budgetEur ? (p.spentEur / p.budgetEur) * 100 : 0),
+          statusLabel(p.status, p.percentUsed ?? 0),
         ]),
       );
       return el("div", { className: `client is-${c.status}` }, [row, ...projects]);
@@ -466,10 +467,11 @@ function renderBoard() {
     return;
   }
   const today = new Date().toDateString();
+  // Mark every row that arrived since the last look, also those behind "Show earlier requests".
+  if (!state.firstLoad) for (const r of state.requests) if (!state.seen.has(r.id)) state.unnoticed.add(r.id);
   const rows = [];
   for (const r of state.showAll ? state.requests : state.requests.slice(0, BOARD_ROWS)) {
     const when = new Date(r.ts);
-    if (!state.firstLoad && !state.seen.has(r.id)) state.unnoticed.add(r.id);
     const isNew = state.unnoticed.has(r.id);
     const open = state.open.has(r.id);
     const detailId = `detail-${r.id}`;
@@ -538,6 +540,12 @@ function hideBanner() {
 
 function signOut(message = "") {
   clearInterval(state.timer);
+  // Answers to loads still in flight are dropped, and nothing of the last view stays in the page.
+  state.loadSeq++;
+  state.overview = null;
+  state.requests = [];
+  state.open.clear();
+  for (const id of ["budget-list", "pii-list", "history", "cost-body", "cost-foot", "board-body"]) $(id).replaceChildren();
   sessionStorage.removeItem(TOKEN_KEY);
   state.token = "";
   document.body.dataset.state = "signed-out";

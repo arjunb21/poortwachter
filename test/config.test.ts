@@ -22,16 +22,43 @@ describe("config", () => {
     expect(c.providers.local).toMatchObject({ type: "ollama", baseUrl: "http://host.docker.internal:11434" });
   });
 
-  it("accepts trust_proxy as a boolean or a list of proxy addresses", () => {
+  it("accepts trust_proxy as false or a list of proxy addresses, and checks every address", () => {
     const withTrust = (v: unknown) => {
       const raw = example();
       (raw.server as Record<string, unknown>).trust_proxy = v;
       return parseConfig(raw).server.trustProxy;
     };
     expect(withTrust(false)).toBe(false);
-    expect(withTrust(["127.0.0.1", "10.0.0.0/8"])).toEqual(["127.0.0.1", "10.0.0.0/8"]);
+    expect(withTrust(["127.0.0.1", "10.0.0.0/8", "::1", "fd00::/8", "loopback"])).toEqual(["127.0.0.1", "10.0.0.0/8", "::1", "fd00::/8", "loopback"]);
     expect(() => withTrust(1)).toThrow(ConfigError);
     expect(() => withTrust([])).toThrow(ConfigError);
+    expect(() => withTrust(["not-an-ip"])).toThrow(/not-an-ip/);
+    expect(() => withTrust(["10.0.0.0/33"])).toThrow(ConfigError);
+    // true would believe any sender's X-Forwarded-For.
+    expect(() => withTrust(true)).toThrow(/trust_proxy/);
+  });
+
+  it("refuses to send the default OpenAI or Anthropic key to a custom base_url unless api_key_env is set", () => {
+    const withProvider = (p: Record<string, unknown>) => {
+      const raw = example();
+      (raw.providers as Record<string, unknown>).gpu = p;
+      return parseConfig(raw);
+    };
+    expect(() => withProvider({ type: "openai", base_url: "https://gpu-box.internal/v1" })).toThrow(/api_key_env/);
+    expect(() => withProvider({ type: "anthropic", base_url: "https://proxy.internal" })).toThrow(/api_key_env/);
+    expect(withProvider({ type: "openai", base_url: "https://gpu-box.internal/v1", api_key_env: "GPU_KEY" }).providers.gpu).toMatchObject({ apiKeyEnv: "GPU_KEY" });
+    expect(withProvider({ type: "openai" }).providers.gpu).toMatchObject({ apiKeyEnv: "OPENAI_API_KEY", baseUrl: "https://api.openai.com/v1" });
+  });
+
+  it("refuses plain http for a provider that gets a key, except on this machine", () => {
+    const withProvider = (p: Record<string, unknown>) => {
+      const raw = example();
+      (raw.providers as Record<string, unknown>).gpu = p;
+      return parseConfig(raw);
+    };
+    expect(() => withProvider({ type: "openai", base_url: "http://gpu-box:8000/v1", api_key_env: "GPU_KEY" })).toThrow(/https/);
+    expect(withProvider({ type: "openai", base_url: "http://127.0.0.1:8000/v1", api_key_env: "GPU_KEY" }).providers.gpu).toBeDefined();
+    expect(withProvider({ type: "openai", base_url: "http://localhost:8000/v1", api_key_env: "GPU_KEY" }).providers.gpu).toBeDefined();
   });
 
   it("fills in defaults for a minimal config", () => {

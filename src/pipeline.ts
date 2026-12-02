@@ -218,7 +218,7 @@ async function streamReply(
     }
     if (signal.aborted) throw new GatewayError(499, "client_closed", "The request was cancelled.");
     await write(writer.text(restorer.flush()));
-    // Without a final event the provider reported no usage: leave it unset so storage estimates it from the text.
+    // Without a final event the provider reported no usage: the finally block below estimates it.
     if (finish) record.usage = finish.usage;
     const usage = finish?.usage ?? { inputTokens: 0, outputTokens: estimateTokens(providerText), estimated: true };
     await write(writer.finish(finish?.reason ?? "stop", usage));
@@ -231,6 +231,13 @@ async function streamReply(
     record.errorCode = signal.aborted ? "client_closed" : "provider_error";
     await write(writer.error(new GatewayError(502, "provider_error", "The provider stopped in the middle of the answer.")));
   } finally {
+    // No usage from the provider (the stream broke or the app left): estimate it from what was
+    // actually sent and streamed, not from the stored reply, which may be left out when too long.
+    record.usage ??= {
+      inputTokens: estimateTokens(redacted.messages.map((m) => m.content).join("\n")),
+      outputTokens: estimateTokens(providerText),
+      estimated: true,
+    };
     record.redactedResponse = forLog(redactor, providerText, deps.config.privacy.maxInputChars);
     res.end();
   }

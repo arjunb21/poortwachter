@@ -79,7 +79,7 @@ If Poortwachter passed piece 1 straight on, the app would show "[PERS" and the n
 
 ## 6. Writing it down: cost and the audit log
 
-For every request, Poortwachter writes one row to a local SQLite database:
+For every chat request from a known key, also one it refuses for its budget, Poortwachter writes one row to a local SQLite database:
 
 - who called (client, project, key id) and when;
 - which provider answered, and which ones failed first;

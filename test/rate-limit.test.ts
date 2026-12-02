@@ -37,6 +37,18 @@ describe("RateLimiter", () => {
     expect(limiter.size).toBeLessThanOrEqual(100);
   });
 
+  it("does not walk every key on every request while flooded with fresh keys", () => {
+    let now = 0;
+    const limiter = new RateLimiter(10, () => now, { maxKeys: 10_000 });
+    const started = performance.now();
+    for (let i = 0; i < 100_000; i++) {
+      limiter.take(`ip-${i}`);
+      now += 1;
+    }
+    // Sweeping 10,000 keys on each of 100,000 requests takes seconds; at most once a second it is instant.
+    expect(performance.now() - started).toBeLessThan(1_000);
+  });
+
   it("still forgets expired keys", () => {
     let now = 0;
     const limiter = new RateLimiter(10, () => now, { maxKeys: 100 });
@@ -58,5 +70,23 @@ describe("clientKey", () => {
     expect(clientKey("2001:db8:1:2::1")).toBe("2001:db8:1:2::/64");
     expect(clientKey("2001:db8:1:3::1")).not.toBe(clientKey("2001:db8:1:2::1"));
     expect(clientKey("::1")).toBe("0:0:0:0::/64");
+  });
+
+  it("unwraps IPv4-mapped addresses in every spelling, so they do not all share one bucket", () => {
+    expect(clientKey("::ffff:cb00:7107")).toBe("203.0.113.7");
+    expect(clientKey("0:0:0:0:0:ffff:203.0.113.7")).toBe("203.0.113.7");
+    expect(clientKey("::FFFF:203.0.113.7")).toBe("203.0.113.7");
+    expect(clientKey("::ffff:cb00:7108")).not.toBe(clientKey("::ffff:cb00:7107"));
+  });
+
+  it("handles uppercase, zone ids and embedded IPv4 tails", () => {
+    expect(clientKey("2001:DB8:1:2::1")).toBe("2001:db8:1:2::/64");
+    expect(clientKey("fe80::1%eth0")).toBe("fe80:0:0:0::/64");
+    expect(clientKey("64:ff9b::1.2.3.4")).toBe("64:ff9b:0:0::/64");
+    expect(clientKey("2001:db8:1:2:3:4:1.2.3.4")).toBe("2001:db8:1:2::/64");
+  });
+
+  it("keeps anything that is not an IP address as it is", () => {
+    expect(clientKey("not-an-ip")).toBe("not-an-ip");
   });
 });
