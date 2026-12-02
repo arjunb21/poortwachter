@@ -1,0 +1,69 @@
+# Poortwachter configuration. Copy to poortwachter.yaml and fill in your own values.
+# Secrets never go in this file: it only names the environment variables that hold them.
+
+server:
+  host: 127.0.0.1          # keep on localhost; put a TLS reverse proxy in front for remote use (see README)
+  port: 8787
+  body_limit_kb: 512       # requests larger than this are refused with 413
+  trust_proxy: false       # set true only behind your own reverse proxy
+
+rate_limit:
+  requests_per_minute: 60  # per virtual key
+
+privacy:
+  placeholder_language: nl # nl -> [PERSOON_1], en -> [PERSON_1]
+
+storage:
+  path: ./data/poortwachter.db
+  retention_days: 30       # audit log rows older than this are deleted (usage totals are kept)
+  store_redacted_content: true
+
+providers:
+  local:
+    type: ollama
+    base_url: http://127.0.0.1:11434
+    timeout_ms: 120000
+  openai:
+    type: openai
+    base_url: https://api.openai.com/v1
+    api_key_env: OPENAI_API_KEY
+  anthropic:
+    type: anthropic
+    base_url: https://api.anthropic.com
+    api_key_env: ANTHROPIC_API_KEY
+
+# What apps ask for (the "model" field) and where it goes, in failover order.
+models:
+  - name: assistant
+    routes:
+      - provider: local
+        model: gemma4:e2b
+
+# Your prices per million tokens. Poortwachter does not ship real provider prices:
+# fill in what your contract says. Every route above needs a price (0 is fine for local models).
+prices:
+  currency: EUR
+  models:
+    - provider: local
+      model: gemma4:e2b
+      input_per_million: 0.10    # example: your own internal cost price for the local server
+      output_per_million: 0.40
+
+clients:
+  - id: acme
+    name: Acme BV
+    budget:
+      monthly: 200
+      warn_at_percent: 80
+    projects:
+      - id: support-bot
+        name: Support chatbot
+      - id: hr-assistant
+        name: HR assistant
+        budget:
+          monthly: 50
+          warn_at_percent: 80
+
+dashboard:
+  enabled: true
+  admin_token_env: POORTWACHTER_ADMIN_TOKEN

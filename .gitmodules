@@ -1,0 +1,3 @@
+[submodule "vendor/waakhond"]
+	path = vendor/waakhond
+	url = https://github.com/arjunb21/waakhond.git

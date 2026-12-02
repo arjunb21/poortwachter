@@ -1,0 +1,26 @@
+# Dependencies (kept out of iCloud with the .nosync trick)
+node_modules
+node_modules.nosync
+.git.nosync
+
+# Runtime data: the SQLite database holds usage and the (redacted) audit log
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# Local / secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+poortwachter.local.yaml
+
+# Tooling
+coverage
+.DS_Store
+*.tsbuildinfo
+.impeccable/review
+.impeccable/mocks
+.impeccable/questions
