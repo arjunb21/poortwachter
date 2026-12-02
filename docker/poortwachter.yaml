@@ -1,0 +1,57 @@
+# Poortwachter configuration for docker-compose. See poortwachter.example.yaml for every option.
+# Secrets never go in this file: it only names the environment variables that hold them (set them in .env).
+
+server:
+  # Inside the container the gateway listens on all interfaces; docker-compose.yml publishes
+  # the port on the host's 127.0.0.1 only. Put a TLS reverse proxy in front for remote use.
+  host: 0.0.0.0
+  port: 8787
+  body_limit_kb: 512
+  trust_proxy: false
+
+rate_limit:
+  requests_per_minute: 60
+
+storage:
+  path: /data/poortwachter.db   # the "data" volume
+  retention_days: 30
+  store_redacted_content: true
+
+providers:
+  local:
+    type: ollama
+    base_url: http://host.docker.internal:11434   # Ollama running on the host
+    timeout_ms: 120000
+  openai:
+    type: openai
+    base_url: https://api.openai.com/v1
+    api_key_env: OPENAI_API_KEY
+
+models:
+  - name: assistant
+    routes:
+      - provider: local
+        model: gemma4:e2b
+
+# Example prices only: fill in your own. Poortwachter does not ship real provider prices.
+prices:
+  currency: EUR
+  models:
+    - provider: local
+      model: gemma4:e2b
+      input_per_million: 0.10
+      output_per_million: 0.40
+
+clients:
+  - id: acme
+    name: Acme BV
+    budget:
+      monthly: 200
+      warn_at_percent: 80
+    projects:
+      - id: support-bot
+        name: Support chatbot
+
+dashboard:
+  enabled: true
+  admin_token_env: POORTWACHTER_ADMIN_TOKEN

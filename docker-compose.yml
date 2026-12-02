@@ -1,0 +1,29 @@
+# Optional: run Poortwachter in a container.
+#   cp .env.example .env        # fill in the values
+#   docker compose up -d --build
+#   docker compose exec poortwachter node --conditions=source src/cli.ts keys create --client acme --project support-bot --config /config/poortwachter.yaml
+services:
+  poortwachter:
+    build: .
+    image: poortwachter:local
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      # Only reachable from this machine. For remote use, put a TLS reverse proxy in front (see README).
+      - "127.0.0.1:8787:8787"
+    volumes:
+      - ./docker/poortwachter.yaml:/config/poortwachter.yaml:ro
+      - data:/data
+    extra_hosts:
+      # Lets the container reach Ollama on the host as host.docker.internal (also on Linux).
+      - "host.docker.internal:host-gateway"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  data:

@@ -1,0 +1,12 @@
+# Only what the image needs: package files, bin/, src/ and the detector source.
+*
+!package.json
+!package-lock.json
+!bin/
+!src/
+!vendor/waakhond/packages/detector/package.json
+!vendor/waakhond/packages/detector/src/
+# Never into the image, even if they sit inside an allowed folder.
+**/.env
+**/*.db
+**/*.db-*

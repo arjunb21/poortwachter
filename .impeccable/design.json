@@ -1,0 +1,812 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-02T22:55:00Z",
+  "title": "Design System: Poortwachter dashboard",
+  "extensions": {
+    "colorMeta": {
+      "sign-yellow": {
+        "role": "primary",
+        "displayName": "Sign Yellow",
+        "canonical": "#ffc917",
+        "oklch": "oklch(86.0% 0.172 89)",
+        "tonalRamp": [
+          "oklch(15% 0.038 89)",
+          "oklch(27% 0.061 89)",
+          "oklch(39% 0.083 89)",
+          "oklch(51% 0.106 89)",
+          "oklch(63% 0.129 89)",
+          "oklch(75% 0.152 89)",
+          "oklch(86% 0.172 89)",
+          "oklch(95% 0.040 89)"
+        ],
+        "source": "app.css custom property --sign"
+      },
+      "sign-yellow-deep": {
+        "role": "primary",
+        "displayName": "Deep Sign Yellow",
+        "canonical": "#f2b700",
+        "oklch": "oklch(81.1% 0.166 85)",
+        "tonalRamp": [
+          "oklch(15% 0.040 85)",
+          "oklch(27% 0.067 85)",
+          "oklch(39% 0.089 85)",
+          "oklch(51% 0.111 85)",
+          "oklch(63% 0.133 85)",
+          "oklch(75% 0.155 85)",
+          "oklch(86% 0.157 85)",
+          "oklch(95% 0.040 85)"
+        ],
+        "source": "app.css custom property --sign-deep"
+      },
+      "station-ink": {
+        "role": "neutral",
+        "displayName": "Station Ink",
+        "canonical": "#0c1a3a",
+        "oklch": "oklch(22.6% 0.065 264)",
+        "tonalRamp": [
+          "oklch(15% 0.040 264)",
+          "oklch(27% 0.062 264)",
+          "oklch(39% 0.053 264)",
+          "oklch(51% 0.045 264)",
+          "oklch(63% 0.036 264)",
+          "oklch(75% 0.028 264)",
+          "oklch(86% 0.020 264)",
+          "oklch(95% 0.013 264)"
+        ],
+        "source": "app.css custom property --ink"
+      },
+      "station-ink-raised": {
+        "role": "neutral",
+        "displayName": "Raised Ink",
+        "canonical": "#1d2d55",
+        "oklch": "oklch(30.6% 0.075 266)",
+        "tonalRamp": [
+          "oklch(15% 0.040 266)",
+          "oklch(27% 0.072 266)",
+          "oklch(39% 0.068 266)",
+          "oklch(51% 0.058 266)",
+          "oklch(63% 0.048 266)",
+          "oklch(75% 0.039 266)",
+          "oklch(86% 0.029 266)",
+          "oklch(95% 0.022 266)"
+        ],
+        "source": "app.css literal value (no custom property)"
+      },
+      "ink-secondary": {
+        "role": "neutral",
+        "displayName": "Ink Secondary",
+        "canonical": "#34405c",
+        "oklch": "oklch(37.4% 0.051 266)",
+        "tonalRamp": [
+          "oklch(15% 0.038 266)",
+          "oklch(27% 0.045 266)",
+          "oklch(39% 0.050 266)",
+          "oklch(51% 0.043 266)",
+          "oklch(63% 0.037 266)",
+          "oklch(75% 0.030 266)",
+          "oklch(86% 0.024 266)",
+          "oklch(95% 0.019 266)"
+        ],
+        "source": "app.css custom property --ink-2"
+      },
+      "ink-tertiary": {
+        "role": "neutral",
+        "displayName": "Ink Tertiary",
+        "canonical": "#56627d",
+        "oklch": "oklch(49.7% 0.046 266)",
+        "tonalRamp": [
+          "oklch(15% 0.028 266)",
+          "oklch(27% 0.034 266)",
+          "oklch(39% 0.040 266)",
+          "oklch(51% 0.045 266)",
+          "oklch(63% 0.039 266)",
+          "oklch(75% 0.033 266)",
+          "oklch(86% 0.028 266)",
+          "oklch(95% 0.023 266)"
+        ],
+        "source": "app.css custom property --ink-3"
+      },
+      "hall-ground": {
+        "role": "neutral",
+        "displayName": "Hall Ground",
+        "canonical": "#eef1f5",
+        "oklch": "oklch(95.7% 0.006 255)",
+        "tonalRamp": [
+          "oklch(15% 0.001 255)",
+          "oklch(27% 0.002 255)",
+          "oklch(39% 0.002 255)",
+          "oklch(51% 0.003 255)",
+          "oklch(63% 0.004 255)",
+          "oklch(75% 0.005 255)",
+          "oklch(86% 0.006 255)",
+          "oklch(95% 0.006 255)"
+        ],
+        "source": "app.css custom property --ground"
+      },
+      "panel-white": {
+        "role": "neutral",
+        "displayName": "Panel White",
+        "canonical": "#ffffff",
+        "oklch": "oklch(100.0% 0.000 90)",
+        "tonalRamp": [
+          "oklch(15% 0.000 90)",
+          "oklch(27% 0.000 90)",
+          "oklch(39% 0.000 90)",
+          "oklch(51% 0.000 90)",
+          "oklch(63% 0.000 90)",
+          "oklch(75% 0.000 90)",
+          "oklch(86% 0.000 90)",
+          "oklch(95% 0.000 90)"
+        ],
+        "source": "app.css custom property --panel"
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Rule",
+        "canonical": "#d6dce5",
+        "oklch": "oklch(89.3% 0.014 258)",
+        "tonalRamp": [
+          "oklch(15% 0.003 258)",
+          "oklch(27% 0.004 258)",
+          "oklch(39% 0.006 258)",
+          "oklch(51% 0.008 258)",
+          "oklch(63% 0.010 258)",
+          "oklch(75% 0.012 258)",
+          "oklch(86% 0.013 258)",
+          "oklch(95% 0.013 258)"
+        ],
+        "source": "app.css custom property --rule"
+      },
+      "rule-strong": {
+        "role": "neutral",
+        "displayName": "Strong Rule",
+        "canonical": "#b9c2d0",
+        "oklch": "oklch(81.1% 0.022 259)",
+        "tonalRamp": [
+          "oklch(15% 0.006 259)",
+          "oklch(27% 0.009 259)",
+          "oklch(39% 0.012 259)",
+          "oklch(51% 0.015 259)",
+          "oklch(63% 0.018 259)",
+          "oklch(75% 0.021 259)",
+          "oklch(86% 0.021 259)",
+          "oklch(95% 0.019 259)"
+        ],
+        "source": "app.css custom property --rule-strong"
+      },
+      "bar-past": {
+        "role": "neutral",
+        "displayName": "Past Bar",
+        "canonical": "#7d889c",
+        "oklch": "oklch(62.5% 0.033 262)",
+        "tonalRamp": [
+          "oklch(15% 0.033 262)",
+          "oklch(27% 0.033 262)",
+          "oklch(39% 0.033 262)",
+          "oklch(51% 0.033 262)",
+          "oklch(63% 0.033 262)",
+          "oklch(75% 0.033 262)",
+          "oklch(86% 0.033 262)",
+          "oklch(95% 0.033 262)"
+        ],
+        "source": "app.css custom property --bar-past"
+      },
+      "meter-track": {
+        "role": "neutral",
+        "displayName": "Meter Track",
+        "canonical": "#e4e9f0",
+        "oklch": "oklch(93.2% 0.011 257)",
+        "tonalRamp": [
+          "oklch(15% 0.002 257)",
+          "oklch(27% 0.003 257)",
+          "oklch(39% 0.004 257)",
+          "oklch(51% 0.006 257)",
+          "oklch(63% 0.007 257)",
+          "oklch(75% 0.009 257)",
+          "oklch(86% 0.010 257)",
+          "oklch(95% 0.011 257)"
+        ],
+        "source": "app.css custom property --track"
+      },
+      "table-row-hover": {
+        "role": "neutral",
+        "displayName": "Row Hover",
+        "canonical": "#f6f8fb",
+        "oklch": "oklch(97.8% 0.005 258)",
+        "tonalRamp": [
+          "oklch(15% 0.001 258)",
+          "oklch(27% 0.001 258)",
+          "oklch(39% 0.002 258)",
+          "oklch(51% 0.002 258)",
+          "oklch(63% 0.003 258)",
+          "oklch(75% 0.003 258)",
+          "oklch(86% 0.004 258)",
+          "oklch(95% 0.004 258)"
+        ],
+        "source": "app.css literal value (no custom property)"
+      },
+      "board-blue": {
+        "role": "secondary",
+        "displayName": "Station Blue",
+        "canonical": "#0b2a6f",
+        "oklch": "oklch(31.3% 0.125 263)",
+        "tonalRamp": [
+          "oklch(15% 0.040 263)",
+          "oklch(27% 0.119 263)",
+          "oklch(39% 0.115 263)",
+          "oklch(51% 0.098 263)",
+          "oklch(63% 0.081 263)",
+          "oklch(75% 0.065 263)",
+          "oklch(86% 0.050 263)",
+          "oklch(95% 0.037 263)"
+        ],
+        "source": "app.css custom property --board"
+      },
+      "board-row": {
+        "role": "secondary",
+        "displayName": "Board Row",
+        "canonical": "#0e3079",
+        "oklch": "oklch(33.6% 0.131 263)",
+        "tonalRamp": [
+          "oklch(15% 0.040 263)",
+          "oklch(27% 0.121 263)",
+          "oklch(39% 0.123 263)",
+          "oklch(51% 0.106 263)",
+          "oklch(63% 0.089 263)",
+          "oklch(75% 0.071 263)",
+          "oklch(86% 0.055 263)",
+          "oklch(95% 0.040 263)"
+        ],
+        "source": "app.css custom property --board-row"
+      },
+      "board-rule": {
+        "role": "secondary",
+        "displayName": "Board Rule",
+        "canonical": "#234591",
+        "oklch": "oklch(41.1% 0.132 264)",
+        "tonalRamp": [
+          "oklch(15% 0.040 264)",
+          "oklch(27% 0.112 264)",
+          "oklch(39% 0.129 264)",
+          "oklch(51% 0.118 264)",
+          "oklch(63% 0.100 264)",
+          "oklch(75% 0.083 264)",
+          "oklch(86% 0.067 264)",
+          "oklch(95% 0.040 264)"
+        ],
+        "source": "app.css custom property --board-rule"
+      },
+      "board-text": {
+        "role": "secondary",
+        "displayName": "Board Text",
+        "canonical": "#ffffff",
+        "oklch": "oklch(100.0% 0.000 90)",
+        "tonalRamp": [
+          "oklch(15% 0.000 90)",
+          "oklch(27% 0.000 90)",
+          "oklch(39% 0.000 90)",
+          "oklch(51% 0.000 90)",
+          "oklch(63% 0.000 90)",
+          "oklch(75% 0.000 90)",
+          "oklch(86% 0.000 90)",
+          "oklch(95% 0.000 90)"
+        ],
+        "source": "app.css custom property --board-text"
+      },
+      "board-dim": {
+        "role": "secondary",
+        "displayName": "Board Dim",
+        "canonical": "#bccbea",
+        "oklch": "oklch(84.1% 0.046 265)",
+        "tonalRamp": [
+          "oklch(15% 0.011 265)",
+          "oklch(27% 0.017 265)",
+          "oklch(39% 0.023 265)",
+          "oklch(51% 0.030 265)",
+          "oklch(63% 0.036 265)",
+          "oklch(75% 0.042 265)",
+          "oklch(86% 0.045 265)",
+          "oklch(95% 0.040 265)"
+        ],
+        "source": "app.css custom property --board-dim"
+      },
+      "board-lit": {
+        "role": "secondary",
+        "displayName": "Lit Row",
+        "canonical": "#1a4597",
+        "oklch": "oklch(41.2% 0.143 262)",
+        "tonalRamp": [
+          "oklch(15% 0.040 262)",
+          "oklch(27% 0.121 262)",
+          "oklch(39% 0.140 262)",
+          "oklch(51% 0.128 262)",
+          "oklch(63% 0.109 262)",
+          "oklch(75% 0.090 262)",
+          "oklch(86% 0.073 262)",
+          "oklch(95% 0.040 262)"
+        ],
+        "source": "app.css custom property --board-lit"
+      },
+      "board-detail": {
+        "role": "secondary",
+        "displayName": "Detail Well",
+        "canonical": "#082259",
+        "oklch": "oklch(27.3% 0.104 263)",
+        "tonalRamp": [
+          "oklch(15% 0.040 263)",
+          "oklch(27% 0.104 263)",
+          "oklch(39% 0.091 263)",
+          "oklch(51% 0.077 263)",
+          "oklch(63% 0.063 263)",
+          "oklch(75% 0.050 263)",
+          "oklch(86% 0.037 263)",
+          "oklch(95% 0.027 263)"
+        ],
+        "source": "app.css custom property --board-detail"
+      },
+      "board-changed": {
+        "role": "secondary",
+        "displayName": "Changed Row",
+        "canonical": "#15397f",
+        "oklch": "oklch(36.4% 0.126 262)",
+        "tonalRamp": [
+          "oklch(15% 0.040 262)",
+          "oklch(27% 0.113 262)",
+          "oklch(39% 0.122 262)",
+          "oklch(51% 0.106 262)",
+          "oklch(63% 0.089 262)",
+          "oklch(75% 0.072 262)",
+          "oklch(86% 0.057 262)",
+          "oklch(95% 0.040 262)"
+        ],
+        "source": "app.css custom property --board-changed"
+      },
+      "board-failed": {
+        "role": "secondary",
+        "displayName": "Failed Row",
+        "canonical": "#2c2a66",
+        "oklch": "oklch(32.4% 0.102 281)",
+        "tonalRamp": [
+          "oklch(15% 0.040 281)",
+          "oklch(27% 0.096 281)",
+          "oklch(39% 0.095 281)",
+          "oklch(51% 0.081 281)",
+          "oklch(63% 0.068 281)",
+          "oklch(75% 0.054 281)",
+          "oklch(86% 0.042 281)",
+          "oklch(95% 0.032 281)"
+        ],
+        "source": "app.css custom property --board-failed"
+      },
+      "data-blue": {
+        "role": "tertiary",
+        "displayName": "Data Blue",
+        "canonical": "#1c3f94",
+        "oklch": "oklch(39.7% 0.146 264)",
+        "tonalRamp": [
+          "oklch(15% 0.040 264)",
+          "oklch(27% 0.126 264)",
+          "oklch(39% 0.145 264)",
+          "oklch(51% 0.128 264)",
+          "oklch(63% 0.109 264)",
+          "oklch(75% 0.089 264)",
+          "oklch(86% 0.072 264)",
+          "oklch(95% 0.040 264)"
+        ],
+        "source": "app.css custom property --data"
+      },
+      "state-ok": {
+        "role": "state",
+        "displayName": "OK Green",
+        "canonical": "#146c43",
+        "oklch": "oklch(47.1% 0.104 157)",
+        "tonalRamp": [
+          "oklch(15% 0.040 157)",
+          "oklch(27% 0.081 157)",
+          "oklch(39% 0.095 157)",
+          "oklch(51% 0.099 157)",
+          "oklch(63% 0.086 157)",
+          "oklch(75% 0.072 157)",
+          "oklch(86% 0.059 157)",
+          "oklch(95% 0.040 157)"
+        ],
+        "source": "app.css custom property --ok"
+      },
+      "state-ok-tint": {
+        "role": "state",
+        "displayName": "OK Tint",
+        "canonical": "#e6f3ec",
+        "oklch": "oklch(95.2% 0.017 163)",
+        "tonalRamp": [
+          "oklch(15% 0.002 163)",
+          "oklch(27% 0.004 163)",
+          "oklch(39% 0.006 163)",
+          "oklch(51% 0.009 163)",
+          "oklch(63% 0.011 163)",
+          "oklch(75% 0.013 163)",
+          "oklch(86% 0.015 163)",
+          "oklch(95% 0.017 163)"
+        ],
+        "source": "app.css custom property --ok-tint"
+      },
+      "state-warn": {
+        "role": "state",
+        "displayName": "Warning Rust",
+        "canonical": "#9a4508",
+        "oklch": "oklch(49.3% 0.130 48)",
+        "tonalRamp": [
+          "oklch(15% 0.040 48)",
+          "oklch(27% 0.098 48)",
+          "oklch(39% 0.115 48)",
+          "oklch(51% 0.128 48)",
+          "oklch(63% 0.111 48)",
+          "oklch(75% 0.093 48)",
+          "oklch(86% 0.078 48)",
+          "oklch(95% 0.040 48)"
+        ],
+        "source": "app.css custom property --warn"
+      },
+      "state-warn-tint": {
+        "role": "state",
+        "displayName": "Warning Tint",
+        "canonical": "#fdf0e3",
+        "oklch": "oklch(96.2% 0.022 68)",
+        "tonalRamp": [
+          "oklch(15% 0.003 68)",
+          "oklch(27% 0.005 68)",
+          "oklch(39% 0.008 68)",
+          "oklch(51% 0.011 68)",
+          "oklch(63% 0.014 68)",
+          "oklch(75% 0.017 68)",
+          "oklch(86% 0.020 68)",
+          "oklch(95% 0.022 68)"
+        ],
+        "source": "app.css custom property --warn-tint"
+      },
+      "state-bad": {
+        "role": "state",
+        "displayName": "Over-budget Red",
+        "canonical": "#b3261e",
+        "oklch": "oklch(50.1% 0.178 29)",
+        "tonalRamp": [
+          "oklch(15% 0.040 29)",
+          "oklch(27% 0.133 29)",
+          "oklch(39% 0.156 29)",
+          "oklch(51% 0.177 29)",
+          "oklch(63% 0.153 29)",
+          "oklch(75% 0.130 29)",
+          "oklch(86% 0.108 29)",
+          "oklch(95% 0.040 29)"
+        ],
+        "source": "app.css custom property --bad"
+      },
+      "state-bad-tint": {
+        "role": "state",
+        "displayName": "Error Tint",
+        "canonical": "#fbe9e7",
+        "oklch": "oklch(94.8% 0.020 25)",
+        "tonalRamp": [
+          "oklch(15% 0.003 25)",
+          "oklch(27% 0.005 25)",
+          "oklch(39% 0.008 25)",
+          "oklch(51% 0.010 25)",
+          "oklch(63% 0.013 25)",
+          "oklch(75% 0.016 25)",
+          "oklch(86% 0.018 25)",
+          "oklch(95% 0.020 25)"
+        ],
+        "source": "app.css custom property --bad-tint"
+      },
+      "board-state-ok": {
+        "role": "state",
+        "displayName": "Board OK",
+        "canonical": "#8fe0b4",
+        "oklch": "oklch(84.2% 0.101 159)",
+        "tonalRamp": [
+          "oklch(15% 0.024 159)",
+          "oklch(27% 0.038 159)",
+          "oklch(39% 0.051 159)",
+          "oklch(51% 0.064 159)",
+          "oklch(63% 0.078 159)",
+          "oklch(75% 0.091 159)",
+          "oklch(86% 0.099 159)",
+          "oklch(95% 0.040 159)"
+        ],
+        "source": "app.css literal value (no custom property)"
+      },
+      "board-state-warn": {
+        "role": "state",
+        "displayName": "Board Warning",
+        "canonical": "#ffc58f",
+        "oklch": "oklch(86.3% 0.096 64)",
+        "tonalRamp": [
+          "oklch(15% 0.021 64)",
+          "oklch(27% 0.033 64)",
+          "oklch(39% 0.046 64)",
+          "oklch(51% 0.059 64)",
+          "oklch(63% 0.071 64)",
+          "oklch(75% 0.084 64)",
+          "oklch(86% 0.096 64)",
+          "oklch(95% 0.040 64)"
+        ],
+        "source": "app.css literal value (no custom property)"
+      },
+      "board-state-bad": {
+        "role": "state",
+        "displayName": "Board Red",
+        "canonical": "#ffb3ad",
+        "oklch": "oklch(83.7% 0.090 24)",
+        "tonalRamp": [
+          "oklch(15% 0.022 24)",
+          "oklch(27% 0.034 24)",
+          "oklch(39% 0.046 24)",
+          "oklch(51% 0.057 24)",
+          "oklch(63% 0.069 24)",
+          "oklch(75% 0.081 24)",
+          "oklch(86% 0.087 24)",
+          "oklch(95% 0.040 24)"
+        ],
+        "source": "app.css literal value (no custom property)"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The sign-in title only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Product name on the sign band; 1.125rem at 560px."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Panel and board headings."
+      },
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "Client names, personal-data counts and departure times."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Base text and table cells; detail messages at 1.55 line height, 75ch."
+      },
+      "body-control": {
+        "displayName": "Body Control",
+        "purpose": "Buttons, band links, month select, field labels."
+      },
+      "body-small": {
+        "displayName": "Body Small",
+        "purpose": "Notes under headings, panel foot, facts list."
+      },
+      "status": {
+        "displayName": "Status",
+        "purpose": "Status labels and cost-table headers."
+      },
+      "tag": {
+        "displayName": "Tag",
+        "purpose": "Removed-type tags on the board."
+      },
+      "label-caps": {
+        "displayName": "Label Caps",
+        "purpose": "Uppercase board column headers and detail headings; demo marker at 700."
+      },
+      "flag-caps": {
+        "displayName": "Flag Caps",
+        "purpose": "Uppercase row flags (Platform change, Not delivered) and the New badge."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Inline code only."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "hover-fade",
+        "value": "160ms ease-out",
+        "purpose": "Background and colour on band links, buttons, and the token field border."
+      },
+      {
+        "name": "board-row-fade",
+        "value": "200ms ease-out",
+        "purpose": "Background of a departure row on hover, open and state change."
+      },
+      {
+        "name": "ease-settle",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Bar width changes (220ms) and the row chevron rotation (200ms)."
+      },
+      {
+        "name": "bar-grow",
+        "value": "width 220ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Budget meter fills and personal-data bars."
+      },
+      {
+        "name": "chevron-turn",
+        "value": "transform 200ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Row toggle chevron rotates 90 degrees when a detail opens."
+      },
+      {
+        "name": "spin",
+        "value": "900ms linear infinite",
+        "purpose": "Refresh pictogram while a load is in flight (aria-busy)."
+      },
+      {
+        "name": "shimmer",
+        "value": "1.4s ease-in-out infinite",
+        "purpose": "Empty aria-busy containers while loading."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "@media (prefers-reduced-motion: reduce) { transition-duration: 0ms; animation: none }",
+        "purpose": "Every transition and animation is switched off for people who ask."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "wide",
+        "value": "1100px",
+        "query": "max-width",
+        "purpose": "Budgets and Personal data each span all 12 columns."
+      },
+      {
+        "name": "tablet",
+        "value": "860px",
+        "query": "max-width",
+        "purpose": "Band wraps; client rows reflow; model and token columns hide; board rows become four-column cards; detail one column."
+      },
+      {
+        "name": "phone",
+        "value": "560px",
+        "query": "max-width",
+        "purpose": "Gap 1rem; band in three rows; Refresh icon only; cost table drops Requests and Errors; board cards stack in two columns."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Sign Band",
+      "kind": "nav",
+      "refersTo": "sign-band",
+      "description": "Sticky sign-yellow shell with the brand inset, demo-data marker, section links and tools.",
+      "html": "<header class=\"ds-band\"><a class=\"ds-brand\" href=\"#\"><span class=\"ds-inset\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.25\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><path d=\"M4 12h15M13 5l7 7-7 7\"/></svg></span><span class=\"ds-brand-name\">Poortwachter</span></a><span class=\"ds-demo-mark\">Demo data</span><nav class=\"ds-band-nav\" aria-label=\"Sections\"><a href=\"#\">Budgets</a><a href=\"#\">Cost</a><a href=\"#\">Personal data</a><a href=\"#\">Requests</a></nav><span class=\"ds-updated\">Updated 23:49</span></header>",
+      "css": ".ds-band { display: flex; align-items: center; gap: 2rem; min-height: 4rem; padding: 0 1.5rem; background: var(--sign, #ffc917); color: var(--ink, #0c1a3a); border-bottom: 2px solid var(--ink, #0c1a3a); font-family: \"Fira Sans\", system-ui, -apple-system, \"Segoe UI\", sans-serif; font-size: 0.9375rem; font-variant-numeric: tabular-nums lining-nums; } .ds-brand { display: inline-flex; align-items: center; gap: 0.625rem; color: inherit; text-decoration: none; } .ds-inset { display: inline-grid; place-items: center; width: 2rem; height: 2rem; background: var(--ink, #0c1a3a); color: #fff; border-radius: 3px; } .ds-brand-name { font-size: 1.375rem; font-weight: 700; letter-spacing: -0.02em; } .ds-demo-mark { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; border: 2px solid var(--ink, #0c1a3a); border-radius: 3px; padding: 0.1rem 0.45rem; white-space: nowrap; } .ds-band-nav { display: flex; gap: 0.25rem; } .ds-band-nav a { color: inherit; font-weight: 600; text-decoration: none; padding: 0.375rem 0.625rem; border-radius: 3px; transition: background-color 160ms ease-out; } .ds-band-nav a:hover { background: var(--sign-deep, #f2b700); } .ds-band a:focus-visible { outline: 3px solid var(--ink, #0c1a3a); outline-offset: 2px; } .ds-updated { margin-left: auto; font-size: 0.8125rem; color: var(--ink-2, #34405c); }"
+    },
+    {
+      "name": "Quiet Button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "Band tool button: ink outline, inverts to ink with sign-yellow text on hover.",
+      "html": "<button type=\"button\" class=\"ds-btn-quiet\"><svg viewBox=\"0 0 24 24\" width=\"17\" height=\"17\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.25\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><path d=\"M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5\"/></svg><span>Refresh</span></button>",
+      "css": ".ds-btn-quiet { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.25rem; padding: 0.3rem 0.8rem; font-family: \"Fira Sans\", system-ui, -apple-system, \"Segoe UI\", sans-serif; font-size: 0.9375rem; font-weight: 600; color: var(--ink, #0c1a3a); background: transparent; border: 2px solid var(--ink, #0c1a3a); border-radius: 3px; cursor: pointer; transition: background-color 160ms ease-out, color 160ms ease-out; } .ds-btn-quiet:hover { background: var(--ink, #0c1a3a); color: var(--sign, #ffc917); } .ds-btn-quiet:focus-visible { outline: 3px solid var(--ink, #0c1a3a); outline-offset: 2px; } .ds-btn-quiet:disabled { opacity: 0.5; cursor: default; }"
+    },
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one filled action, Open dashboard on the sign-in panel.",
+      "html": "<button type=\"submit\" class=\"ds-btn-primary\"><span>Open dashboard</span><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.25\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><path d=\"M4 12h15M13 5l7 7-7 7\"/></svg></button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.25rem; padding: 0.3rem 1rem; font-family: \"Fira Sans\", system-ui, -apple-system, \"Segoe UI\", sans-serif; font-size: 0.9375rem; font-weight: 600; color: #fff; background: var(--ink, #0c1a3a); border: 2px solid var(--ink, #0c1a3a); border-radius: 3px; cursor: pointer; transition: background-color 160ms ease-out, color 160ms ease-out; } .ds-btn-primary:hover { background: #1d2d55; } .ds-btn-primary:focus-visible { outline: 3px solid var(--ink, #0c1a3a); outline-offset: 2px; }"
+    },
+    {
+      "name": "Admin Token Field",
+      "kind": "input",
+      "refersTo": "token-input",
+      "description": "Password field on the sign-in panel with its label and reserved error line.",
+      "html": "<div class=\"ds-field-wrap\"><label class=\"ds-field\" for=\"ds-token\">Admin token</label><input id=\"ds-token\" class=\"ds-input\" type=\"password\" aria-invalid=\"true\" /><p class=\"ds-field-error\">The admin token is at least 16 characters long.</p></div>",
+      "css": ".ds-field-wrap { font-family: \"Fira Sans\", system-ui, -apple-system, \"Segoe UI\", sans-serif; font-size: 0.9375rem; color: var(--ink, #0c1a3a); max-width: 24rem; } .ds-field { display: block; font-weight: 600; margin: 0 0 0.375rem; } .ds-input { width: 100%; box-sizing: border-box; font: inherit; color: var(--ink, #0c1a3a); background: #fff; border: 2px solid var(--ink-3, #56627d); border-radius: 3px; padding: 0.55rem 0.7rem; transition: border-color 160ms ease-out; } .ds-input:hover, .ds-input:focus-visible { border-color: var(--ink, #0c1a3a); } .ds-input:focus-visible { outline: 3px solid var(--ink, #0c1a3a); outline-offset: 1px; } .ds-input[aria-invalid=\"true\"] { border-color: var(--bad, #b3261e); } .ds-field-error { min-height: 1.5em; margin: 0.375rem 0 0; color: var(--bad, #b3261e); font-size: 0.8125rem; font-weight: 500; }"
+    },
+    {
+      "name": "Status Label",
+      "kind": "chip",
+      "refersTo": "status-ok",
+      "description": "State word with a square marker in the same colour; never colour alone.",
+      "html": "<div class=\"ds-statuses\"><span class=\"ds-status ds-status-ok\">Within budget</span><span class=\"ds-status ds-status-warning\">Warning · 85%</span><span class=\"ds-status ds-status-exceeded\">Over budget · 108%</span><span class=\"ds-status ds-status-none\">No own budget</span></div>",
+      "css": ".ds-statuses { display: grid; gap: 0.5rem; font-family: \"Fira Sans\", system-ui, -apple-system, \"Segoe UI\", sans-serif; } .ds-status { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.8125rem; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums lining-nums; } .ds-status::before { content: \"\"; width: 0.6rem; height: 0.6rem; border-radius: 1px; background: currentColor; flex: none; } .ds-status-ok { color: var(--ok, #146c43); } .ds-status-warning { color: var(--warn, #9a4508); } .ds-status-exceeded { color: var(--bad, #b3261e); } .ds-status-none { color: var(--ink-3, #56627d); } .ds-status-none::before { background: transparent; border: 1.5px solid currentColor; }"
+    },
+    {
+      "name": "Budget Meter Rows",
+      "kind": "custom",
+      "refersTo": "client-row",
+      "description": "Client rows on one fixed scale: warning tick, limit tick, overrun segment, and the reversed red plate for an exceeded client.",
+      "html": "<div class=\"ds-budgets\"><div class=\"ds-client-row ds-is-warning\"><span class=\"ds-client-name\">Voorbeeld Verzekeringen</span><span class=\"ds-amount\"><strong>€34.07</strong><span class=\"ds-of\"> of €40.00</span></span><span class=\"ds-meter\" aria-hidden=\"true\"><span class=\"ds-fill ds-s1\"></span><span class=\"ds-mark ds-s2\"></span></span><span class=\"ds-status\">Warning · 85%</span></div><div class=\"ds-project-row\"><span class=\"ds-project-name\">Claims assistant</span><span class=\"ds-amount\"><strong>€26.42</strong><span class=\"ds-of\"> of €30.00</span></span><span class=\"ds-meter ds-meter-thin\" aria-hidden=\"true\"><span class=\"ds-fill ds-fill-warn ds-s3\"></span><span class=\"ds-limit ds-s4\"></span></span><span class=\"ds-status\">Warning · 88%</span></div><div class=\"ds-client-row ds-is-exceeded\"><span class=\"ds-client-name\">Studio Voorbeeld</span><span class=\"ds-amount\"><strong>€26.91</strong><span class=\"ds-of\"> of €25.00</span></span><span class=\"ds-meter\" aria-hidden=\"true\"><span class=\"ds-fill ds-s5\"></span><span class=\"ds-mark ds-s6\"></span><span class=\"ds-over ds-s7\"></span><span class=\"ds-limit ds-s8\"></span></span><span class=\"ds-status\">Over budget · 108%</span></div></div>",
+      "css": ".ds-budgets { display: grid; gap: 0.375rem; font-family: \"Fira Sans\", system-ui, -apple-system, \"Segoe UI\", sans-serif; font-size: 0.9375rem; color: var(--ink, #0c1a3a); font-variant-numeric: tabular-nums lining-nums; } .ds-client-row, .ds-project-row { display: grid; grid-template-columns: minmax(10rem, 1.5fr) 10rem minmax(6rem, 2fr) 10.5rem; column-gap: 1rem; align-items: center; } .ds-client-row { padding: 0.625rem 0.75rem; border-radius: 3px; background: var(--ground, #eef1f5); } .ds-client-name { font-weight: 700; font-size: 1.125rem; line-height: 1.25; } .ds-project-row { padding: 0.125rem 0.75rem; color: var(--ink-2, #34405c); } .ds-project-name { padding-left: 1rem; font-weight: 500; } .ds-amount { text-align: right; white-space: nowrap; } .ds-amount strong { font-weight: 700; color: var(--ink, #0c1a3a); } .ds-of { color: var(--ink-3, #56627d); } .ds-meter { position: relative; height: 0.625rem; background: var(--track, #e4e9f0); border-radius: 2px; } .ds-meter-thin { height: 0.375rem; } .ds-fill { position: absolute; inset: 0 auto 0 0; background: var(--data, #1c3f94); border-radius: 2px; transition: width 220ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-mark { position: absolute; top: -0.25rem; bottom: -0.25rem; width: 2px; background: var(--ink, #0c1a3a); } .ds-limit { position: absolute; top: -0.3rem; bottom: -0.3rem; width: 3px; background: var(--bad, #b3261e); } .ds-over { position: absolute; top: 0; bottom: 0; background: var(--ink, #0c1a3a); border-radius: 0 2px 2px 0; } .ds-status { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.8125rem; font-weight: 600; white-space: nowrap; } .ds-status::before { content: \"\"; width: 0.6rem; height: 0.6rem; border-radius: 1px; background: currentColor; } .ds-is-warning { background: var(--warn-tint, #fdf0e3); } .ds-is-warning .ds-fill, .ds-fill-warn { background: var(--warn, #9a4508); } .ds-is-warning .ds-status, .ds-project-row .ds-status { color: var(--warn, #9a4508); } .ds-is-exceeded { background: var(--bad, #b3261e); color: #fff; } .ds-is-exceeded .ds-amount strong, .ds-is-exceeded .ds-of, .ds-is-exceeded .ds-status { color: #fff; } .ds-is-exceeded .ds-meter { background: rgb(255 255 255 / 0.3); } .ds-is-exceeded .ds-fill { background: #fff; } .ds-is-exceeded .ds-mark { background: rgb(255 255 255 / 0.75); } .ds-is-exceeded .ds-limit { background: #fff; top: -0.4rem; bottom: -0.4rem; } .ds-is-exceeded .ds-over { background: var(--ink, #0c1a3a); } .ds-s1 { width:85%; } .ds-s2 { left:calc(80% - 1px); } .ds-s3 { width:66%; } .ds-s4 { left:calc(75% - 1.5px); } .ds-s5 { width:100%; } .ds-s6 { left:calc(74% - 1px); } .ds-s7 { left:92.9%; width:7.1%; } .ds-s8 { left:calc(92.9% - 1.5px); }"
+    },
+    {
+      "name": "Personal-data Bar",
+      "kind": "custom",
+      "refersTo": "pii-bar",
+      "description": "One personal-data type: bracketed placeholder name, plain description, Data Blue bar, count.",
+      "html": "<ol class=\"ds-pii\"><li class=\"ds-pii-item\"><span class=\"ds-pii-label\"><span class=\"ds-pii-tag\">[PERSOON]</span><span class=\"ds-pii-desc\">Names</span></span><span class=\"ds-pii-bar\" aria-hidden=\"true\"><span class=\"ds-s9\"></span></span><span class=\"ds-pii-count\">1,939</span></li><li class=\"ds-pii-item\"><span class=\"ds-pii-label\"><span class=\"ds-pii-tag\">[BSN]</span><span class=\"ds-pii-desc\">Citizen service numbers</span></span><span class=\"ds-pii-bar\" aria-hidden=\"true\"><span class=\"ds-s10\"></span></span><span class=\"ds-pii-count\">714</span></li></ol>",
+      "css": ".ds-pii { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; font-family: \"Fira Sans\", system-ui, -apple-system, \"Segoe UI\", sans-serif; color: var(--ink, #0c1a3a); font-variant-numeric: tabular-nums lining-nums; } .ds-pii-item { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr) 3.5rem; align-items: center; gap: 0.75rem; } .ds-pii-label { display: grid; line-height: 1.25; } .ds-pii-tag { font-weight: 700; font-size: 0.8125rem; letter-spacing: 0.02em; } .ds-pii-desc { color: var(--ink-3, #56627d); font-size: 0.8125rem; } .ds-pii-bar { position: relative; height: 0.875rem; background: var(--track, #e4e9f0); border-radius: 2px; } .ds-pii-bar span { position: absolute; inset: 0 auto 0 0; background: var(--data, #1c3f94); border-radius: 2px; } .ds-pii-count { text-align: right; font-weight: 700; font-size: 1.125rem; } .ds-s9 { width:100%; } .ds-s10 { width:37%; }"
+    },
+    {
+      "name": "Departure Board Rows",
+      "kind": "custom",
+      "refersTo": "departure-board",
+      "description": "Signature: deep-blue board; a normal departure, then a platform change with the struck-through old platform and held tint.",
+      "html": "<table class=\"ds-board\"><thead><tr><th>Time</th><th>Client / project</th><th>Via</th><th>Removed</th><th class=\"ds-num\">Cost</th><th>Status</th></tr></thead><tbody><tr class=\"ds-row\"><td><button type=\"button\" class=\"ds-toggle\" aria-expanded=\"false\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.25\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><path d=\"M9 5l7 7-7 7\"/></svg><span>22:47:16</span></button></td><td><span class=\"ds-who\"><span class=\"ds-who-client\">Studio Voorbeeld</span><span class=\"ds-dim\">Website chat</span></span></td><td><span class=\"ds-via\"><span class=\"ds-platform\">cloud</span><span class=\"ds-model\">example-cloud-model</span></span></td><td><span class=\"ds-removed\"><span>PERSOON 1</span><span>EMAIL 1</span></span></td><td class=\"ds-num\">€0.04</td><td><span class=\"ds-bstatus\">Delivered</span></td></tr><tr class=\"ds-row ds-is-changed\"><td><button type=\"button\" class=\"ds-toggle\" aria-expanded=\"false\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.25\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><path d=\"M9 5l7 7-7 7\"/></svg><span>22:29:25</span></button><span class=\"ds-flag\">Platform change</span></td><td><span class=\"ds-who\"><span class=\"ds-who-client\">Voorbeeld Verzekeringen</span><span class=\"ds-dim\">Claims assistant</span></span></td><td><span class=\"ds-via\"><span class=\"ds-platform ds-platform-old\">cloud</span><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.25\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><path d=\"M4 12h15M13 5l7 7-7 7\"/></svg><span class=\"ds-platform\">local</span><span class=\"ds-model\">gemma4:e2b</span></span></td><td><span class=\"ds-removed\"><span>PERSOON 1</span><span>BSN 1</span><span>IBAN 1</span></span></td><td class=\"ds-num\">&lt; €0.01</td><td><span class=\"ds-bstatus\">Delivered</span></td></tr></tbody></table>",
+      "css": ".ds-board { width: 100%; border-collapse: collapse; background: var(--board, #0b2a6f); color: #fff; border-radius: 6px; font-family: \"Fira Sans\", system-ui, -apple-system, \"Segoe UI\", sans-serif; font-size: 0.9375rem; font-variant-numeric: tabular-nums lining-nums; } .ds-board th { text-align: left; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--board-dim, #bccbea); padding: 0.5rem 0.75rem; border-bottom: 2px solid #fff; white-space: nowrap; } .ds-board td { padding: 0.625rem 0.75rem; border-bottom: 1px solid var(--board-rule, #234591); vertical-align: middle; white-space: nowrap; } .ds-board .ds-num { text-align: right; } .ds-row { transition: background-color 200ms ease-out; } .ds-row:hover { background: var(--board-row, #0e3079); } .ds-is-changed { background: var(--board-changed, #15397f); } .ds-toggle { all: unset; display: inline-flex; align-items: center; gap: 0.375rem; cursor: pointer; font-weight: 700; font-size: 1.125rem; border-radius: 2px; } .ds-toggle svg { transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-toggle[aria-expanded=\"true\"] svg { transform: rotate(90deg); } .ds-toggle:focus-visible { outline: 3px solid var(--sign, #ffc917); outline-offset: 3px; } .ds-flag { display: block; margin: 0.2rem 0 0 1.375rem; font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; } .ds-who { display: grid; line-height: 1.3; } .ds-who-client { font-weight: 600; } .ds-dim { font-size: 0.8125rem; color: var(--board-dim, #bccbea); } .ds-via { display: inline-flex; align-items: center; gap: 0.5rem; } .ds-via svg { color: var(--board-dim, #bccbea); } .ds-platform { display: inline-flex; align-items: center; min-height: 1.75rem; padding: 0.1rem 0.5rem; background: #fff; color: var(--board, #0b2a6f); font-weight: 700; border-radius: 3px; } .ds-platform-old { background: transparent; color: var(--board-dim, #bccbea); border: 1.5px solid var(--board-dim, #bccbea); text-decoration: line-through; text-decoration-thickness: 2px; font-weight: 500; } .ds-model { font-size: 0.75rem; color: var(--board-dim, #bccbea); } .ds-removed { display: flex; flex-wrap: wrap; gap: 0.25rem; } .ds-removed span { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.02em; border: 1px solid var(--board-dim, #bccbea); border-radius: 2px; padding: 0 0.3rem; } .ds-bstatus { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.8125rem; font-weight: 600; color: #8fe0b4; } .ds-bstatus::before { content: \"\"; width: 0.6rem; height: 0.6rem; border-radius: 1px; background: currentColor; }"
+    },
+    {
+      "name": "Placeholder Highlight",
+      "kind": "custom",
+      "refersTo": "placeholder-highlight",
+      "description": "Request detail text as stored, with every [TYPE_n] placeholder shown as a white highlight.",
+      "html": "<div class=\"ds-detail\"><h3>Sent to the provider</h3><span class=\"ds-role\">user</span><p class=\"ds-message\">Please draft a reply to <span class=\"ds-ph\">[PERSOON_1]</span> at <span class=\"ds-ph\">[EMAIL_1]</span> about account <span class=\"ds-ph\">[IBAN_1]</span>.</p></div>",
+      "css": ".ds-detail { background: var(--board-detail, #082259); color: #fff; padding: 1.25rem 1.5rem 1.5rem; font-family: \"Fira Sans\", system-ui, -apple-system, \"Segoe UI\", sans-serif; font-size: 0.9375rem; } .ds-detail h3 { margin: 0 0 0.5rem; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--board-dim, #bccbea); } .ds-role { font-size: 0.75rem; font-weight: 700; color: var(--board-dim, #bccbea); text-transform: capitalize; } .ds-message { margin: 0.125rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 75ch; line-height: 1.55; } .ds-ph { font-weight: 700; background: #fff; color: var(--board, #0b2a6f); border-radius: 2px; padding: 0 0.2rem; box-decoration-break: clone; -webkit-box-decoration-break: clone; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Station Hall",
+    "overview": "Every request a company sends to an AI model passes through Poortwachter before it leaves, so the dashboard is built as the hall of that junction. It borrows the visual system of Dutch rail and airport wayfinding: a saturated sign-yellow band that carries the name and the way around, ink-blue type, small ink squares that hold white pictograms, and white information panels standing on a cool light-grey floor. Below the panels hangs one deep station-blue departure board. Each recent request is a departure on it, and a provider failover reads as a platform change: the planned route struck through, the actual one beside it.\n\nThe register is an operations tool, quiet and exact. Density is high and the figures do the talking: every number is set in tabular lining figures, budget bars share one honest scale per client, and the only loud element on the page is a client that has gone over its budget, which turns into a reversed red plate. State is never carried by colour alone; each state has its words and a small square marker. Nothing flashes. A changed or new row holds its highlight until someone has looked.\n\nThe direction explicitly refused the category default for this kind of product: a dark grid of KPI cards with one neon accent. The hall is light, the board is the single dark surface, and yellow belongs to the signs, not to the data.",
+    "keyCharacteristics": [
+      "Sign-yellow band (4rem, sticky) with a 2px ink rule beneath; yellow is for wayfinding only.",
+      "White panels with a 1px cool rule on a light-grey ground; flat, no shadows anywhere.",
+      "Fira Sans, self-hosted, with tabular lining figures on every element.",
+      "One deep-blue departure board as the signature, with platform chips and held highlights.",
+      "State colours always travel with text and a square marker.",
+      "Exact values only, written as text from the API; placeholders like [PERSOON_1] are shown, real personal data never is."
+    ],
+    "rules": [
+      {
+        "name": "The Wayfinding-Only Yellow Rule",
+        "body": "Sign yellow marks the shell, the way around and where you are (band, selection, focus on the board). It is never a data colour: no yellow bar, figure, status or highlight of a value.",
+        "section": "colors"
+      },
+      {
+        "name": "The Text-and-Marker Rule",
+        "body": "A state colour never stands alone. Every status is a word (\"Warning · 85%\", \"Over budget\", \"Platform change\") with a 0.6rem square marker in the same colour; \"No own budget\" uses a hollow square.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Plate Rule",
+        "body": "Only the single most urgent fact, a client over its budget, is reversed onto a solid red plate with white text. Warnings get a tint, not a plate.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Figures Rule",
+        "body": "`font-variant-numeric: tabular-nums lining-nums` is set on the body and inherited by everything. Never set proportional or old-style figures on a value.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Family Rule",
+        "body": "All text is Fira Sans at 400 to 700; hierarchy comes from size, weight and case, not from a second face. Monospace appears only for literal code.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Station Rule",
+        "body": "Signs and boards are flat. Separation is a rule line or a tonal step, never a shadow.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Held Highlight Rule",
+        "body": "A changed, failed or new row keeps its tint while it is on the board (a new row until it is hovered or focused). Highlights hold; they never flash or pulse.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep Sign Yellow (#ffc917) on the band, selection and on-board focus only; data uses Data Blue (#1c3f94) and the state hues.",
+      "Do pair every state colour with its words and a 0.6rem square marker (\"Warning · 85%\", \"Over budget · 108%\", \"Platform change\").",
+      "Do draw a client's row and all its project rows to one fixed scale, the budget or the spend if larger, so bars compare honestly; mark the warning threshold with a 2px ink tick and the limit with a 3px red one.",
+      "Do reserve the reversed red plate for a client over its budget, and nothing else.",
+      "Do show a failover as a platform change: the old provider as a struck-through hollow chip, an arrow, then the provider that answered as a white chip.",
+      "Do hold a changed, failed or new row's tint while it is on the board instead of flashing it.",
+      "Do write every value from the API with `textContent` (or text nodes); set bar geometry through the element's style properties from script, and keep all styling in app.css, because the Content Security Policy allows no inline style or script.",
+      "Do set every figure in tabular lining numerals and right-align numeric columns.",
+      "Do label synthetic data with the \"DEMO DATA\" marker on the band.",
+      "Do respect reduced motion: under `prefers-reduced-motion: reduce` every transition is 0ms and every animation is off.",
+      "Do keep motion short and functional: 160ms ease-out for hovers, 200ms ease-out for board rows, 220ms `cubic-bezier(0.16, 1, 0.3, 1)` for bar widths and the chevron."
+    ],
+    "donts": [
+      "Don't build a dark grid of KPI cards with one neon accent; the hall is light and the board is the one dark surface.",
+      "Don't use yellow for a bar, a value, a status or any highlight of data.",
+      "Don't let colour alone carry a state, a change or an error.",
+      "Don't scale a project's bar on its own budget; it is drawn on its client's scale, with its own budget shown as a limit tick.",
+      "Don't add shadows; separate with a 1px rule, a 2px ink rule or a tonal step.",
+      "Don't insert API text as HTML (`innerHTML` or similar), and never show raw personal data; only the stored placeholders.",
+      "Don't load third-party fonts or scripts; Fira Sans is self-hosted with its licence beside it.",
+      "Don't add a second typeface for display or labels."
+    ]
+  }
+}

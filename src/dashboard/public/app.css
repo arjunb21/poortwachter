@@ -20,6 +20,7 @@
   --panel: #ffffff;
   --rule: #d6dce5;
   --rule-strong: #b9c2d0;
+  --bar-past: #7d889c;
   --track: #e4e9f0;
   /* The departure board. */
   --board: #0b2a6f;
@@ -236,7 +237,8 @@ body[data-state="signed-out"] .band-tools { display: none; }
 .history { margin: 0 0 0 auto; }
 .history-bars { list-style: none; margin: 0; padding: 0; display: flex; align-items: flex-end; gap: 0.5rem; height: 5.5rem; }
 .history-bars li { display: grid; grid-template-rows: auto 1fr auto; justify-items: center; gap: 0.2rem; height: 100%; width: 3.5rem; }
-.history-bar { align-self: end; width: 100%; min-height: 2px; background: var(--rule-strong); border-radius: 2px 2px 0 0; }
+/* Past months in a grey with at least 3:1 contrast on white; the current month in data blue. */
+.history-bar { align-self: end; width: 100%; min-height: 2px; background: var(--bar-past); border-radius: 2px 2px 0 0; }
 .history-bars li.is-current .history-bar { background: var(--data); }
 .history-month { font-size: 0.75rem; color: var(--ink-3); }
 .history-bars li.is-current .history-month { color: var(--ink); font-weight: 700; }
@@ -384,7 +386,8 @@ tbody[aria-busy="true"]:empty { display: block; height: 8rem; margin: 0 1.5rem; 
   :root { --gap: 1rem; }
   .panel { padding: 1rem; }
   .brand-name { font-size: var(--step-1); }
-  .refresh-label { display: none; }
+  /* Icon only on phones; the label stays for screen readers. */
+  .refresh-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   /* Three rows: brand, demo marker and update time; then the controls; then the sections. */
   .band-tools { display: contents; }
   .band-inner { column-gap: 0.5rem; }

@@ -15,6 +15,13 @@ describe("config", () => {
     expect(c.storage.retentionDays).toBe(30);
   });
 
+  it("accepts the docker-compose config, which stores its database in the /data volume", () => {
+    const c = parseConfig(parse(readFileSync(new URL("../docker/poortwachter.yaml", import.meta.url), "utf8")));
+    expect(c.server.host).toBe("0.0.0.0");
+    expect(c.storage.path).toBe("/data/poortwachter.db");
+    expect(c.providers.local).toMatchObject({ type: "ollama", baseUrl: "http://host.docker.internal:11434" });
+  });
+
   it("fills in defaults for a minimal config", () => {
     const c = parseConfig({
       providers: { local: { type: "ollama" } },
