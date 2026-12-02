@@ -49,42 +49,51 @@ export async function handleChat(deps: PipelineDeps, endpoint: Endpoint, req: Fa
   const id = randomBytes(12).toString("hex");
   reply.header("x-poortwachter-request-id", id);
 
+  // Requests without a valid key are refused here and appear only in the server log (status 401).
   const caller = await authenticateAndLimit(deps, req);
-  const parsed = endpoint === "openai" ? openai.parseRequest(req.body) : anthropic.parseRequest(req.body);
-  const chat = parsed.chat;
-  if (!deps.router.has(chat.model)) throw new GatewayError(404, "model_not_found", "The requested model is not configured on this gateway.");
-  const budget = await deps.hooks.checkBudget(caller);
-  if (budget.warning) reply.header("x-poortwachter-budget-warning", budget.warning);
 
-  const redactor = new RequestRedactor({ language: deps.config.privacy.placeholderLanguage });
-  const { request: redacted, counts } = redactor.redact(chat);
-  reply.header("x-poortwachter-redactions", summarise(counts));
-
+  // From here on every request is recorded in the audit log, refusals included.
   const record: RequestRecord = {
     id,
     startedAt,
     caller,
     endpoint,
-    modelRequested: chat.model,
-    stream: chat.stream,
+    modelRequested: "(unknown)",
+    stream: false,
     route: undefined,
     attempts: [],
     httpStatus: 200,
     errorCode: undefined,
     latencyMs: 0,
     usage: undefined,
-    piiCounts: counts,
-    redactedMessages: redacted.messages,
+    piiCounts: {},
+    redactedMessages: undefined,
     redactedResponse: undefined,
   };
 
-  // Cancel the provider call if the app goes away.
-  const abort = new AbortController();
-  reply.raw.on("close", () => {
-    if (!reply.raw.writableFinished) abort.abort();
-  });
-
   try {
+    const parsed = endpoint === "openai" ? openai.parseRequest(req.body) : anthropic.parseRequest(req.body);
+    const chat = parsed.chat;
+    record.stream = chat.stream;
+    // An unconfigured model name is free text from the app and could itself be personal data: never store it.
+    if (!deps.router.has(chat.model)) throw new GatewayError(404, "model_not_found", "The requested model is not configured on this gateway.");
+    record.modelRequested = chat.model;
+
+    const redactor = new RequestRedactor({ language: deps.config.privacy.placeholderLanguage });
+    const { request: redacted, counts } = redactor.redact(chat);
+    record.piiCounts = counts;
+    record.redactedMessages = redacted.messages;
+    reply.header("x-poortwachter-redactions", summarise(counts));
+
+    const budget = await deps.hooks.checkBudget(caller);
+    if (budget.warning) reply.header("x-poortwachter-budget-warning", budget.warning);
+
+    // Cancel the provider call if the app goes away.
+    const abort = new AbortController();
+    reply.raw.on("close", () => {
+      if (!reply.raw.writableFinished) abort.abort();
+    });
+
     if (chat.stream) await streamReply(deps, endpoint, parsed, redacted, redactor, record, reply, abort.signal, id);
     else await jsonReply(deps, endpoint, redacted, redactor, record, reply, abort.signal, id);
   } catch (err) {

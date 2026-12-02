@@ -18,27 +18,27 @@ Notes for whoever resumes:
 
 ## Phase 1: core gateway
 - [x] Project setup: package.json, TypeScript, ESLint, Vitest, MIT licence, .gitignore
-- [ ] Config: one YAML file, validated with zod, secrets only via environment variables
-- [ ] Redactor: pseudonymise every message with the Waakhond detector, count items per type
-- [ ] Stream restorer: placeholders split across chunks are restored correctly (property test)
-- [ ] OpenAI format: parse `/v1/chat/completions`, render JSON and SSE chunks
-- [ ] Anthropic format: parse `/v1/messages`, render JSON and SSE events
-- [ ] Providers: Ollama (native `/api/chat`), OpenAI, Anthropic, all streaming
-- [ ] Server: both endpoints, streaming, size limit, rate limit, safe errors
-- [ ] KEY TEST: recording mock provider proves planted personal data never reaches it (JSON + streaming, both formats)
-- [ ] Official OpenAI and Anthropic SDKs work against the gateway with one changed line
-- [ ] Ollama end to end (real model)
+- [x] Config: one YAML file, validated with zod, secrets only via environment variables
+- [x] Redactor: pseudonymise every message with the Waakhond detector, count items per type
+- [x] Stream restorer: placeholders split across chunks are restored correctly (property test)
+- [x] OpenAI format: parse `/v1/chat/completions`, render JSON and SSE chunks
+- [x] Anthropic format: parse `/v1/messages`, render JSON and SSE events
+- [x] Providers: Ollama (native `/api/chat`), OpenAI, Anthropic, all streaming
+- [x] Server: both endpoints, streaming, size limit, rate limit, safe errors
+- [x] KEY TEST: recording mock provider proves planted personal data never reaches it (JSON + streaming, both formats)
+- [x] Official OpenAI and Anthropic SDKs work against the gateway with one changed line
+- [x] Ollama end to end (real model)
 - [ ] GitHub Actions CI, private repo `poortwachter`, CI green
 - [ ] Security review + code review of Phase 1, findings fixed
 
 ## Phase 2: cost, budgets, audit, failover
-- [ ] SQLite storage (node:sqlite), migrations, retention purge
-- [ ] Virtual keys per client and project, stored hashed; CLI to create/list/revoke
-- [ ] Token counting (provider usage, estimate as fallback) and cost from the price config
-- [ ] Budgets per client (and optional per project): warning threshold + hard limit with clear error
-- [ ] Audit log: metadata + redacted content only
-- [ ] TEST: scan the whole database file (and server logs) for planted personal data
-- [ ] Failover between providers, tested with a mock provider that goes down
+- [x] SQLite storage (node:sqlite), migrations, retention purge
+- [x] Virtual keys per client and project, stored hashed; CLI to create/list/revoke
+- [x] Token counting (provider usage, estimate as fallback) and cost from the price config
+- [x] Budgets per client (and optional per project): warning threshold + hard limit with clear error
+- [x] Audit log: metadata + redacted content only
+- [x] TEST: scan the whole database file (and server logs) for planted personal data
+- [x] Failover between providers, tested with a mock provider that goes down
 - [ ] Security review + code review of Phase 2, findings fixed
 
 ## Phase 3: dashboard + measurements
