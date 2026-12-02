@@ -20,15 +20,27 @@ export class RateLimiter {
   take(key: string): number {
     const now = this.#now();
     const recent = (this.#hits.get(key) ?? []).filter((t) => t > now - this.#windowMs);
-    if (recent.length >= this.#limit) {
+    const wait = this.#wait(recent, now);
+    if (wait > 0) {
       this.#hits.set(key, recent);
-      const oldest = recent[0] ?? now;
-      return Math.max(1, Math.ceil((oldest + this.#windowMs - now) / 1000));
+      return wait;
     }
     recent.push(now);
     this.#hits.set(key, recent);
     if (this.#hits.size > 10_000) this.#sweep(now);
     return 0;
+  }
+
+  /** Like take, but without counting anything: is this key over the limit right now? */
+  peek(key: string): number {
+    const now = this.#now();
+    return this.#wait((this.#hits.get(key) ?? []).filter((t) => t > now - this.#windowMs), now);
+  }
+
+  #wait(recent: number[], now: number): number {
+    if (recent.length < this.#limit) return 0;
+    const oldest = recent[0] ?? now;
+    return Math.max(1, Math.ceil((oldest + this.#windowMs - now) / 1000));
   }
 
   #sweep(now: number): void {

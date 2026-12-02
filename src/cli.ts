@@ -88,12 +88,14 @@ async function serve(config: ReturnType<typeof loadConfig>, store: Store): Promi
   const purgeTimer = setInterval(() => store.purgeExpired(), HOUR);
   purgeTimer.unref();
 
-  const adminToken = process.env[config.dashboard.adminTokenEnv];
+  const adminToken = process.env[config.dashboard.adminTokenEnv] ?? "";
+  // A short token could be guessed; better no dashboard than a weak one.
+  const dashboardOn = config.dashboard.enabled && adminToken.length >= 16;
   const app = await buildServer({
     config,
     hooks: store,
     register: (a) => {
-      if (config.dashboard.enabled && adminToken) registerDashboard(a, { store, config, adminToken });
+      if (dashboardOn) registerDashboard(a, { store, config, adminToken });
     },
   });
   await app.listen({ host: config.server.host, port: config.server.port });
@@ -102,7 +104,9 @@ async function serve(config: ReturnType<typeof loadConfig>, store: Store): Promi
   const url = `http://${config.server.host.includes(":") ? `[${config.server.host}]` : config.server.host}:${port}`;
   console.log(`Poortwachter listening on ${url}`);
   if (config.dashboard.enabled) {
-    console.log(adminToken ? `Dashboard: ${url}/dashboard` : `Dashboard off: set ${config.dashboard.adminTokenEnv} to turn it on.`);
+    if (dashboardOn) console.log(`Dashboard: ${url}/dashboard/`);
+    else if (adminToken) console.log(`Dashboard off: ${config.dashboard.adminTokenEnv} must be at least 16 characters (try: openssl rand -hex 24).`);
+    else console.log(`Dashboard off: set ${config.dashboard.adminTokenEnv} to turn it on.`);
   }
   if (!["127.0.0.1", "localhost", "::1"].includes(config.server.host)) {
     console.log("Note: listening beyond localhost. Put a TLS-terminating reverse proxy in front (see README, Running behind HTTPS).");

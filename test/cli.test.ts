@@ -60,4 +60,43 @@ describe("cli", () => {
     });
     expect(code).toBe(0);
   });
+
+  it("serves the dashboard when the admin token is set, and says where", async () => {
+    const { url, out, stop } = await serve("admin-token-for-tests-0123456789");
+    try {
+      expect(out()).toContain(`Dashboard: ${url}/dashboard/`);
+      expect((await fetch(`${url}/dashboard/`)).status).toBe(200);
+    } finally {
+      await stop();
+    }
+  });
+
+  it("keeps the dashboard off when the admin token is too short to be safe", async () => {
+    const { url, out, stop } = await serve("short");
+    try {
+      expect(out()).toContain("Dashboard off: POORTWACHTER_ADMIN_TOKEN must be at least 16 characters");
+      expect((await fetch(`${url}/dashboard/`)).status).toBe(404);
+    } finally {
+      await stop();
+    }
+  });
 });
+
+async function serve(adminToken: string) {
+  const child = spawn(cli, ["serve", "--config", configPath], { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, POORTWACHTER_ADMIN_TOKEN: adminToken } });
+  let out = "";
+  const url = await new Promise<string>((resolve, reject) => {
+    child.stdout.on("data", (d: Buffer) => {
+      out += d.toString();
+      const m = /listening on (http:\/\/\S+)/.exec(out);
+      if (m && out.includes("Dashboard")) resolve(m[1]!);
+    });
+    child.on("exit", () => reject(new Error(out)));
+  });
+  const stop = () =>
+    new Promise<void>((resolve) => {
+      child.on("exit", () => resolve());
+      child.kill("SIGTERM");
+    });
+  return { url, out: () => out, stop };
+}

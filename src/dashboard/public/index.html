@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Poortwachter dashboard</title>
+    <link rel="preload" href="/dashboard/assets/fonts/fira-sans-400-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/dashboard/assets/fonts/fira-sans-700-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/dashboard/assets/app.css" />
+    <script type="module" src="/dashboard/assets/app.js"></script>
+  </head>
+  <body data-state="signed-out">
+    <svg class="sprite" aria-hidden="true" focusable="false">
+      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15M13 5l7 7-7 7" /></symbol>
+      <symbol id="i-euro" viewBox="0 0 24 24"><path d="M18 6.6A7 7 0 1 0 18 17.4M4 10h10M4 14h10" /></symbol>
+      <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M3 15h18M3 15v-4h12v4M17 8v10" /></symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6zM8.5 12h7" /></symbol>
+      <symbol id="i-depart" viewBox="0 0 24 24"><path d="M6 18L18 6M9 6h9v9" /></symbol>
+      <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" /></symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5" /></symbol>
+      <symbol id="i-sort" viewBox="0 0 24 24"><path d="M8 10l4-4 4 4M8 14l4 4 4-4" /></symbol>
+    </svg>
+
+    <header class="band">
+      <div class="band-inner">
+        <a class="brand" href="/dashboard/">
+          <span class="inset"><svg class="icon"><use href="#i-arrow" /></svg></span>
+          <span class="brand-name">Poortwachter</span>
+        </a>
+        <nav class="band-nav" aria-label="Sections">
+          <a href="#budgets">Budgets</a>
+          <a href="#cost">Cost</a>
+          <a href="#privacy">Personal data</a>
+          <a href="#requests">Requests</a>
+        </nav>
+        <div class="band-tools">
+          <label class="month-field">
+            <span class="visually-hidden">Month</span>
+            <select id="month" disabled></select>
+          </label>
+          <span id="updated" class="updated" role="status" aria-live="polite"></span>
+          <button type="button" id="refresh" class="button button-quiet" disabled>
+            <svg class="icon"><use href="#i-refresh" /></svg><span class="refresh-label">Refresh</span>
+          </button>
+          <button type="button" id="signout" class="button button-quiet">Sign out</button>
+        </div>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="signin" aria-labelledby="signin-title">
+        <form id="signin-form" class="signin-panel" novalidate>
+          <h1 id="signin-title" class="signin-title">Open the dashboard</h1>
+          <p class="signin-text">
+            Enter the admin token set on the server in <code>POORTWACHTER_ADMIN_TOKEN</code>. It stays in this browser tab only and is
+            cleared when you close it.
+          </p>
+          <label class="field" for="token">Admin token</label>
+          <input id="token" name="token" type="password" autocomplete="off" spellcheck="false" required minlength="16" />
+          <p id="signin-error" class="field-error" role="alert"></p>
+          <button type="submit" class="button button-primary">
+            <span>Open dashboard</span><svg class="icon"><use href="#i-arrow" /></svg>
+          </button>
+        </form>
+      </section>
+
+      <div class="workspace">
+        <h1 class="visually-hidden">Poortwachter dashboard</h1>
+        <p id="banner" class="banner" role="alert" hidden></p>
+
+        <div class="grid">
+          <section id="budgets" class="panel panel-budgets" aria-labelledby="budgets-title">
+            <header class="panel-head">
+              <span class="inset"><svg class="icon"><use href="#i-gauge" /></svg></span>
+              <h2 id="budgets-title">Budgets</h2>
+              <p class="panel-note" id="budgets-note"></p>
+            </header>
+            <div id="budget-list" class="budget-list" aria-busy="true"></div>
+          </section>
+
+          <section id="privacy" class="panel panel-privacy" aria-labelledby="privacy-title">
+            <header class="panel-head">
+              <span class="inset"><svg class="icon"><use href="#i-shield" /></svg></span>
+              <h2 id="privacy-title">Personal data removed</h2>
+              <p class="panel-note" id="privacy-note"></p>
+            </header>
+            <ol id="pii-list" class="pii-list" aria-busy="true"></ol>
+            <p class="panel-foot">
+              Each item was replaced by a placeholder before the request left, and put back in the answer. The provider and the audit log
+              only ever saw the placeholder.
+            </p>
+          </section>
+
+          <section id="cost" class="panel panel-cost" aria-labelledby="cost-title">
+            <header class="panel-head">
+              <span class="inset"><svg class="icon"><use href="#i-euro" /></svg></span>
+              <h2 id="cost-title">Cost by project</h2>
+              <p class="panel-note" id="cost-note"></p>
+              <figure class="history" aria-labelledby="history-caption">
+                <figcaption id="history-caption" class="visually-hidden">Total cost per month, last six months</figcaption>
+                <ol id="history" class="history-bars"></ol>
+              </figure>
+            </header>
+            <div class="table-wrap">
+              <table class="data-table" id="cost-table">
+                <thead>
+                  <tr>
+                    <th scope="col" data-key="client" aria-sort="ascending"><button type="button">Client<svg class="icon icon-sort"><use href="#i-sort" /></svg></button></th>
+                    <th scope="col" data-key="project"><button type="button">Project<svg class="icon icon-sort"><use href="#i-sort" /></svg></button></th>
+                    <th scope="col" data-key="requests" class="num"><button type="button">Requests<svg class="icon icon-sort"><use href="#i-sort" /></svg></button></th>
+                    <th scope="col" data-key="errors" class="num"><button type="button">Errors<svg class="icon icon-sort"><use href="#i-sort" /></svg></button></th>
+                    <th scope="col" data-key="inputTokens" class="num"><button type="button">Tokens in<svg class="icon icon-sort"><use href="#i-sort" /></svg></button></th>
+                    <th scope="col" data-key="outputTokens" class="num"><button type="button">Tokens out<svg class="icon icon-sort"><use href="#i-sort" /></svg></button></th>
+                    <th scope="col" data-key="costEur" class="num"><button type="button">Cost<svg class="icon icon-sort"><use href="#i-sort" /></svg></button></th>
+                  </tr>
+                </thead>
+                <tbody id="cost-body"></tbody>
+                <tfoot id="cost-foot"></tfoot>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <section id="requests" class="board" aria-labelledby="requests-title">
+          <header class="board-head">
+            <span class="inset inset-on-board"><svg class="icon"><use href="#i-depart" /></svg></span>
+            <h2 id="requests-title">Recent requests</h2>
+            <p class="board-note">As stored in the audit log: placeholders only. Select a row to read what was sent and received.</p>
+          </header>
+          <div class="table-wrap">
+            <table class="board-table">
+              <thead>
+                <tr>
+                  <th scope="col">Time</th>
+                  <th scope="col">Client / project</th>
+                  <th scope="col" class="col-model">Model</th>
+                  <th scope="col">Via</th>
+                  <th scope="col">Removed</th>
+                  <th scope="col" class="num col-tokens">Tokens</th>
+                  <th scope="col" class="num">Cost</th>
+                  <th scope="col">Status</th>
+                </tr>
+              </thead>
+              <tbody id="board-body" aria-busy="true"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <footer class="foot">
+          <p>
+            Poortwachter keeps request content only in redacted form. Amounts use the prices in your configuration, not provider invoices.
+          </p>
+        </footer>
+      </div>
+    </main>
+  </body>
+</html>
