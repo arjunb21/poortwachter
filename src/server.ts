@@ -49,8 +49,9 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
       ...(options.logStream ? { stream: options.logStream } : {}),
       redact: { paths: ["req.headers", "req.body", "body", "headers"], remove: true },
       serializers: {
-        // Method and path only: no query string, headers, host or client address.
-        req: (req) => ({ method: req.method, url: req.url.split("?")[0] ?? "" }),
+        // Method and route only: no raw path, query string, headers, host or client address.
+        // The matched route pattern, never the raw path: a path is free text and could hold personal data.
+        req: (req) => ({ method: req.method, url: req.routeOptions.url ?? "(unmatched)" }),
         res: (res) => ({ statusCode: res.statusCode }),
         // Error messages and stacks can quote request content, so they are never logged.
         err: (err) => ({ type: err.name, code: err.code, message: "(omitted)", stack: "" }),

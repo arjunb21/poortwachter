@@ -1,4 +1,4 @@
-import { Pseudonymizer } from "@waakhond/detector";
+import { PLACEHOLDER_LABELS, Pseudonymizer } from "@waakhond/detector";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { StreamRestorer } from "../src/privacy/stream-restorer.ts";
@@ -87,6 +87,35 @@ describe("StreamRestorer", () => {
         }
         chunks.push(text.slice(last));
         const r = new StreamRestorer((s) => p.restore(s), issued);
+        expect(runChunks(r, chunks)).toBe(p.restore(text));
+      }),
+      { numRuns: 3000 },
+    );
+  });
+
+  it("handles labels with underscores, escaped one by one (property, English labels)", () => {
+    const p = new Pseudonymizer({ labels: PLACEHOLDER_LABELS.en });
+    const issued = new Set<string>();
+    for (const t of ["Hij is geboren op 12-03-1987.", "Bel 06-12345678 of 020-7654321.", "Beste Sanne de Vries,"]) {
+      for (const r of p.pseudonymize(t).replacements) issued.add(r.placeholder);
+    }
+    expect([...issued]).toEqual(expect.arrayContaining(["[DATE_OF_BIRTH_1]", "[PHONE_2]", "[PERSON_1]"]));
+    const pieces = fc.constantFrom(
+      "[DATE_OF_BIRTH_1]", "DATE\\_OF_BIRTH\\_1", "\\[DATE\\_OF\\_BIRTH\\_1\\]", "DATE_OF\\_BIRTH_1]", "[PHONE_2]", "PHONE\\_1",
+      "[PERSON_1]", "DATE_", "OF_", "BIRTH", "\\", "_", "[", "]", "1", " ", "x",
+    );
+    fc.assert(
+      fc.property(fc.array(pieces, { maxLength: 25 }), fc.array(fc.nat(), { maxLength: 10 }), (parts, cutSeeds) => {
+        const text = parts.join("");
+        const cuts = [...new Set(cutSeeds.map((c) => (text.length === 0 ? 0 : c % (text.length + 1))))].sort((a, b) => a - b);
+        const chunks: string[] = [];
+        let last = 0;
+        for (const c of cuts) {
+          chunks.push(text.slice(last, c));
+          last = c;
+        }
+        chunks.push(text.slice(last));
+        const r = new StreamRestorer((t) => p.restore(t), issued);
         expect(runChunks(r, chunks)).toBe(p.restore(text));
       }),
       { numRuns: 3000 },

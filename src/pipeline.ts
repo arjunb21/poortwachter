@@ -16,6 +16,8 @@ import * as openai from "./formats/openai.ts";
 import type { Caller, GatewayHooks, RequestRecord } from "./hooks.ts";
 import { RequestRedactor, type PiiCounts } from "./privacy/redactor.ts";
 import type { RateLimiter } from "./rate-limit.ts";
+import { estimateTokens } from "./providers/http.ts";
+import { ProviderError } from "./providers/types.ts";
 import type { Attempt, Router } from "./router.ts";
 import type { ChatRequest, FinishReason, StreamEvent, Usage } from "./types.ts";
 
@@ -104,7 +106,13 @@ export async function handleChat(deps: PipelineDeps, endpoint: Endpoint, req: Fa
     throw err;
   } finally {
     record.latencyMs = Math.round(performance.now() - started);
-    await deps.hooks.record(record);
+    try {
+      await deps.hooks.record(record);
+    } catch (err) {
+      // The app already has its answer (or its error); a failed audit write must not change that.
+      // Only the error type is logged: its message could quote what was being written.
+      req.log.error({ code: "audit_write_failed", cause: err instanceof Error ? err.name : typeof err }, "audit write failed");
+    }
   }
 }
 
@@ -166,6 +174,7 @@ async function streamReply(
     if (!res.write(text)) await new Promise<void>((resolve) => res.once("drain", resolve).once("close", resolve));
   };
 
+  const log = reply.log;
   const restorer = redactor.streamRestorer();
   let providerText = "";
   let finish: { reason: FinishReason; usage: Usage } | undefined;
@@ -180,11 +189,15 @@ async function streamReply(
       }
     }
     await write(writer.text(restorer.flush()));
-    const done = finish ?? { reason: "stop" as const, usage: { inputTokens: 0, outputTokens: 0, estimated: true } };
-    record.usage = done.usage;
-    await write(writer.finish(done.reason, done.usage));
-  } catch {
+    // Without a final event the provider reported no usage: leave it unset so storage estimates it from the text.
+    if (finish) record.usage = finish.usage;
+    const usage = finish?.usage ?? { inputTokens: 0, outputTokens: estimateTokens(providerText), estimated: true };
+    await write(writer.finish(finish?.reason ?? "stop", usage));
+  } catch (err) {
     // The stream broke after it started. Tell the app in its own format; keep what was received for the log.
+    if (!(err instanceof ProviderError) && !signal.aborted) {
+      log.error({ code: "stream_failed", cause: err instanceof Error ? err.name : typeof err }, "unexpected error while streaming");
+    }
     record.httpStatus = 502;
     record.errorCode = signal.aborted ? "client_closed" : "provider_error";
     await write(writer.error(new GatewayError(502, "provider_error", "The provider stopped in the middle of the answer.")));

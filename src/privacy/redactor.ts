@@ -6,7 +6,7 @@
  * memory and is dropped with this object when the request ends. Nothing in
  * here is ever written to disk or to a log.
  */
-import { PLACEHOLDER_LABELS, Pseudonymizer, type PiiType } from "@waakhond/detector";
+import { PLACEHOLDER_LABELS, Pseudonymizer, placeholderPattern, type PiiType } from "@waakhond/detector";
 import type { ChatRequest } from "../types.ts";
 import { StreamRestorer } from "./stream-restorer.ts";
 
@@ -16,12 +16,19 @@ export interface RedactorOptions {
   language: "nl" | "en";
 }
 
+const ALL_LABELS = [...Object.values(PLACEHOLDER_LABELS.nl), ...Object.values(PLACEHOLDER_LABELS.en)];
+
 export class RequestRedactor {
   readonly #pseudonymizer: Pseudonymizer;
   readonly #issued = new Set<string>();
+  /** Placeholders the app itself sent (e.g. in a pasted earlier reply). They are never issued again. */
+  readonly #reserved = new Set<string>();
 
   constructor(options: RedactorOptions) {
-    this.#pseudonymizer = new Pseudonymizer({ labels: PLACEHOLDER_LABELS[options.language] });
+    this.#pseudonymizer = new Pseudonymizer({
+      labels: PLACEHOLDER_LABELS[options.language],
+      isReserved: (placeholder) => this.#reserved.has(placeholder),
+    });
   }
 
   /**
@@ -29,6 +36,11 @@ export class RequestRedactor {
    * pseudonymised, plus how many items of each type were replaced.
    */
   redact(request: ChatRequest): { request: ChatRequest; counts: PiiCounts } {
+    // Reserve every placeholder that already occurs, in any spelling, so "[PERSOON_1]"
+    // can never end up meaning two different people.
+    for (const text of [...request.messages.map((m) => m.content), ...(request.stop ?? [])]) {
+      for (const m of text.matchAll(placeholderPattern(ALL_LABELS))) this.#reserved.add(`[${(m[1] ?? "").replace(/\\/g, "")}_${m[2] ?? ""}]`);
+    }
     const counts: PiiCounts = {};
     const replace = (text: string): string => {
       const result = this.#pseudonymizer.pseudonymize(text);

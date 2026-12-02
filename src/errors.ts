@@ -13,6 +13,7 @@ export type ErrorCode =
   | "request_too_large"
   | "provider_error"
   | "providers_unavailable"
+  | "client_closed"
   | "internal_error";
 
 export class GatewayError extends Error {

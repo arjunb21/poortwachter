@@ -78,7 +78,11 @@ export class Store implements GatewayHooks {
     this.#config = options.config;
     this.#now = options.now ?? Date.now;
     this.#prices = new Map(options.config.prices.models.map((p) => [`${p.provider}\u0000${p.model}`, { input: p.inputPerMillion, output: p.outputPerMillion }]));
-    if (options.path !== ":memory:") mkdirSync(dirname(options.path), { recursive: true, mode: 0o700 });
+    if (options.path !== ":memory:") {
+      mkdirSync(dirname(options.path), { recursive: true, mode: 0o700 });
+      // Also when the folder already existed. SQLite gives the -wal and -shm files the database file's mode.
+      chmodSync(dirname(options.path), 0o700);
+    }
     this.db = new DatabaseSync(options.path);
     if (options.path !== ":memory:") chmodSync(options.path, 0o600);
     this.db.exec("PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000; PRAGMA secure_delete = ON; PRAGMA foreign_keys = ON;");

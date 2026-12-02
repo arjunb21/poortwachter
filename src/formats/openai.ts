@@ -61,7 +61,10 @@ function textContent(content: unknown, where: string): string {
   if (Array.isArray(content)) {
     return content
       .map((part: unknown) => {
-        if (isObject(part) && part.type === "text" && typeof part.text === "string") return part.text;
+        if (isObject(part) && part.type === "text") {
+          if (typeof part.text === "string") return part.text;
+          throw badRequest(`${where}: a text part needs a string "text" field.`);
+        }
         throw unsupported("Only text content is supported; images, audio and files are not.");
       })
       .join("");

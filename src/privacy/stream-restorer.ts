@@ -21,7 +21,10 @@
  */
 export class StreamRestorer {
   readonly #restore: (text: string) => string;
-  readonly #variants: readonly string[];
+  /** label -> issued numbers, and label -> every prefix of those numbers (e.g. "12" gives "1", "12"). */
+  readonly #numbers = new Map<string, Set<string>>();
+  readonly #numberPrefixes = new Map<string, Set<string>>();
+  /** Longest possible placeholder spelling: no suffix longer than this can still grow into one. */
   readonly #maxLen: number;
   #buffer = "";
   /** The last character already emitted: left context for the next segment. */
@@ -33,8 +36,21 @@ export class StreamRestorer {
    */
   constructor(restore: (text: string) => string, placeholders: Iterable<string>) {
     this.#restore = restore;
-    this.#variants = [...new Set([...placeholders].flatMap(variantsOf))];
-    this.#maxLen = Math.max(0, ...this.#variants.map((v) => v.length));
+    let maxLen = 0;
+    for (const p of placeholders) {
+      const m = /^\[([A-Z_]+)_(\d+)\]$/.exec(p);
+      if (!m) continue;
+      const [, label = "", n = ""] = m;
+      if (!this.#numbers.has(label)) {
+        this.#numbers.set(label, new Set());
+        this.#numberPrefixes.set(label, new Set());
+      }
+      this.#numbers.get(label)?.add(n);
+      for (let i = 1; i <= n.length; i++) this.#numberPrefixes.get(label)?.add(n.slice(0, i));
+      // "\[" + label with every "_" escaped + "\_" + digits + "\]"
+      maxLen = Math.max(maxLen, 2 + label.length * 2 + 2 + n.length + 2);
+    }
+    this.#maxLen = maxLen;
   }
 
   /** Add a chunk; returns the text that is now safe to send, with placeholders restored. */
@@ -66,30 +82,71 @@ export class StreamRestorer {
   /** Index where the held-back suffix starts (buffer length if nothing is held). */
   #holdFrom(): number {
     const buf = this.#buffer;
-    const start = Math.max(0, buf.length - this.#maxLen);
-    for (let i = start; i < buf.length; i++) {
-      const suffix = buf.slice(i);
-      if (this.#variants.some((v) => v.length > suffix.length && v.startsWith(suffix))) return i;
+    if (this.#maxLen === 0) return buf.length;
+    for (let i = Math.max(0, buf.length - this.#maxLen); i < buf.length; i++) {
+      if (this.#couldGrow(buf.slice(i))) return i;
     }
     return buf.length;
   }
+
+  /**
+   * Is `s` a proper prefix of some spelling of an issued placeholder? Checked by
+   * walking its structure (opening, label, underscore, number, closing), so the
+   * cost does not depend on how many placeholders were issued.
+   */
+  #couldGrow(s: string): boolean {
+    let pos = 0;
+    if (s.startsWith("\\[")) pos = 2;
+    else if (s.startsWith("[")) pos = 1;
+    else if (s === "\\") return true;
+    if (pos === s.length) return true;
+    const rest = s.slice(pos);
+    for (const [label, numbers] of this.#numbers) {
+      let i = matchLabel(rest, label);
+      if (i === "partial") return true;
+      if (i === undefined) continue;
+      // The underscore before the number, plain or escaped.
+      if (i === rest.length) return true;
+      if (rest[i] === "_") i += 1;
+      else if (rest[i] === "\\") {
+        if (i + 1 === rest.length) return true;
+        if (rest[i + 1] !== "_") continue;
+        i += 2;
+      } else continue;
+      if (i === rest.length) return true;
+      let j = i;
+      while (j < rest.length && rest.charCodeAt(j) >= 48 && rest.charCodeAt(j) <= 57) j++;
+      const digits = rest.slice(i, j);
+      if (digits === "") continue;
+      if (j === rest.length) {
+        if (this.#numberPrefixes.get(label)?.has(digits)) return true;
+        continue;
+      }
+      // After a complete number only a closing "\]" can still be unfinished.
+      if (numbers.has(digits) && rest.slice(j) === "\\") return true;
+    }
+    return false;
+  }
 }
 
-/** Every spelling of `[LABEL_N]` that the Waakhond restorer understands. */
-function variantsOf(placeholder: string): string[] {
-  const m = /^\[([A-Z_]+)_(\d+)\]$/.exec(placeholder);
-  if (!m) return [placeholder];
-  const [, label = "", n = ""] = m;
-  // Each underscore may be markdown-escaped on its own ("DATE\\_OF_BIRTH").
-  let bodies = [""];
-  for (const ch of `${label}_${n}`) {
-    bodies = ch === "_" ? bodies.flatMap((b) => [`${b}_`, `${b}\\_`]) : bodies.map((b) => b + ch);
-  }
-  const out: string[] = [];
-  for (const open of ["", "[", "\\["]) {
-    for (const body of bodies) {
-      for (const close of ["", "]", "\\]"]) out.push(open + body + close);
+/**
+ * Match `label` at the start of `text`, where each "_" inside the label may be
+ * written as "\\_". Returns the length matched, "partial" if `text` ends inside
+ * the label, or undefined if it does not match.
+ */
+function matchLabel(text: string, label: string): number | "partial" | undefined {
+  let t = 0;
+  for (const ch of label) {
+    if (t === text.length) return "partial";
+    if (ch === "_" && text[t] === "\\") {
+      if (t + 1 === text.length) return "partial";
+      if (text[t + 1] !== "_") return undefined;
+      t += 2;
+    } else if (text[t] === ch) {
+      t += 1;
+    } else {
+      return undefined;
     }
   }
-  return out;
+  return t;
 }
