@@ -15,6 +15,7 @@ import { GatewayError } from "./errors.ts";
 import * as anthropic from "./formats/anthropic.ts";
 import * as openai from "./formats/openai.ts";
 import type { Caller, GatewayHooks, RequestRecord } from "./hooks.ts";
+import { normalizeRequest } from "./privacy/normalize.ts";
 import { RequestRedactor, type PiiCounts } from "./privacy/redactor.ts";
 import type { RateLimiter } from "./rate-limit.ts";
 import { estimateTokens } from "./providers/http.ts";
@@ -79,7 +80,8 @@ export async function handleChat(deps: PipelineDeps, endpoint: Endpoint, caller:
 
   try {
     const parsed = endpoint === "openai" ? openai.parseRequest(req.body) : anthropic.parseRequest(req.body);
-    const chat = parsed.chat;
+    // Measure and check the text as it will be sent: NFKC can make text longer (U+FDFA becomes 18 characters).
+    const chat = normalizeRequest(parsed.chat);
     record.stream = chat.stream;
     // An unconfigured model name is free text from the app and could itself be personal data: never store it.
     if (!deps.router.has(chat.model)) throw new GatewayError(404, "model_not_found", "The requested model is not configured on this gateway.");

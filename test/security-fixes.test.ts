@@ -174,6 +174,15 @@ describe("very long input", () => {
     expect(record?.redactedMessages).toBeUndefined();
   });
 
+  it("is measured after normalization, so characters that expand cannot slip past the limit", async () => {
+    const provider = new ScriptedProvider();
+    const gw = await gatewayWith(provider, { config: { privacy: { max_input_chars: 1000 } } });
+    // U+FDFA is one character that NFKC expands to 18.
+    const res = await post(gw.url, gw.key, bodyFor("openai", "s", "ﷺ".repeat(100), false));
+    expect(res.status).toBe(413);
+    expect(provider.calls).toBe(0);
+  });
+
   it("defaults to a limit of 100,000 characters", () => {
     expect(configFor([{ type: "ollama", url: "http://x" }]).privacy.maxInputChars).toBe(100_000);
   });

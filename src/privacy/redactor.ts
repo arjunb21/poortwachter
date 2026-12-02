@@ -8,7 +8,7 @@
  */
 import { PLACEHOLDER_LABELS, Pseudonymizer, placeholderPattern, type PiiType } from "@waakhond/detector";
 import type { ChatRequest } from "../types.ts";
-import { normalizeText } from "./normalize.ts";
+import { normalizeRequest } from "./normalize.ts";
 import { StreamRestorer } from "./stream-restorer.ts";
 
 export type PiiCounts = Partial<Record<PiiType, number>>;
@@ -38,8 +38,8 @@ export class RequestRedactor {
    */
   redact(original: ChatRequest): { request: ChatRequest; counts: PiiCounts } {
     // Check (and send on) the flattened text, so odd Unicode spaces and dashes cannot hide a value.
-    const request: ChatRequest = { ...original, messages: original.messages.map((m) => ({ role: m.role, content: normalizeText(m.content) })) };
-    if (original.stop) request.stop = original.stop.map(normalizeText);
+    // The pipeline normalizes before measuring too; normalizing twice changes nothing.
+    const request = normalizeRequest(original);
     // Reserve every placeholder that already occurs, in any spelling, so "[PERSOON_1]"
     // can never end up meaning two different people.
     for (const text of [...request.messages.map((m) => m.content), ...(request.stop ?? [])]) {
