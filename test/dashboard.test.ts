@@ -80,6 +80,32 @@ describe("overview data", () => {
     expect(o.history.at(-2)!.costEur).toBeCloseTo(3);
   });
 
+  it("adds up spending exactly, so the dashboard never says 'warning' where the gateway already refuses", () => {
+    const config = configFor([{ type: "ollama", url: "http://127.0.0.1:1" }], {
+      clients: [{ id: "trio", name: "Trio", budget: { monthly: 10 }, projects: [{ id: "a", name: "A" }, { id: "b", name: "B" }, { id: "c", name: "C" }] }],
+    });
+    const store = new Store({ path: ":memory:", config, now: () => DEC });
+    cleanups.push(() => store.close());
+    // As floats, 0.01 + 8.04 + 1.95 is 9.999999999999998: just under the EUR 10 budget.
+    book(store, "trio", "a", 0.01);
+    book(store, "trio", "b", 8.04);
+    book(store, "trio", "c", 1.95);
+    expect(store.spend("trio", "2026-12")).toBe(10); // what the gateway enforces
+    const trio = buildOverview(store, config, "2026-12", DEC).clients[0]!;
+    expect(trio.spentEur).toBe(10);
+    expect(trio.status).toBe("exceeded");
+  });
+
+  it("names the current month and offers the same six months whichever month is shown", () => {
+    const config = testConfig();
+    const store = new Store({ path: ":memory:", config, now: () => DEC });
+    cleanups.push(() => store.close());
+    const july = buildOverview(store, config, "2026-07", DEC);
+    expect(july.currentMonth).toBe("2026-12");
+    expect(july.months).toEqual(["2026-12", "2026-11", "2026-10", "2026-09", "2026-08", "2026-07"]);
+    expect(buildOverview(store, config, "2026-12", DEC).months).toEqual(july.months);
+  });
+
   it("lists every personal-data type, also those with zero items", () => {
     const config = testConfig();
     const store = new Store({ path: ":memory:", config, now: () => DEC });
@@ -104,8 +130,9 @@ describe("overview data", () => {
   });
 });
 
-async function dashboardServer(options: { upstreamUrl?: string; demo?: boolean } = {}) {
+async function dashboardServer(options: { upstreamUrl?: string; demo?: boolean; trustProxy?: string[] } = {}) {
   const config = testConfig(options.upstreamUrl);
+  if (options.trustProxy !== undefined) config.server.trustProxy = options.trustProxy;
   const store = new Store({ path: ":memory:", config });
   const register = (a: Parameters<typeof registerDashboard>[0]) => registerDashboard(a, { store, config, adminToken: ADMIN, ...(options.demo ? { demo: true } : {}) });
   const app = await buildServer({ config, hooks: store, logStream: { write: () => true } as never, register });
@@ -142,6 +169,14 @@ describe("dashboard API", () => {
     for (let i = 0; i < 12; i++) statuses.push((await admin(`${url}/dashboard/api/overview`, `guess-${i}`)).status);
     expect(statuses.slice(0, 10).every((s) => s === 401)).toBe(true);
     expect(statuses.at(-1)).toBe(429);
+  });
+
+  it("behind a trusted proxy, limits wrong tokens per client, so one client cannot lock the admin out", async () => {
+    const { url } = await dashboardServer({ trustProxy: ["127.0.0.1"] });
+    const from = (ip: string, token: string) => fetch(`${url}/dashboard/api/overview`, { headers: { authorization: `Bearer ${token}`, "x-forwarded-for": ip } });
+    for (let i = 0; i < 12; i++) await from("198.51.100.9", `guess-${i}`);
+    expect((await from("198.51.100.9", ADMIN)).status).toBe(429);
+    expect((await from("203.0.113.5", ADMIN)).status).toBe(200);
   });
 
   it("returns the overview for the current month by default, and for a chosen month", async () => {

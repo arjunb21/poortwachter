@@ -7,6 +7,7 @@ server:
   host: 0.0.0.0
   port: 8787
   body_limit_kb: 512
+  # With a reverse proxy in front, list its address as seen from the container, e.g. ["172.17.0.1"].
   trust_proxy: false
 
 rate_limit:

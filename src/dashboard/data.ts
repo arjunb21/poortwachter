@@ -13,6 +13,10 @@ export const PII_TYPES: readonly PiiType[] = ["PERSOON", "BSN", "IBAN", "EMAIL",
 
 export interface Overview {
   month: string;
+  /** The month it is now (UTC). The page follows it until someone picks an earlier month. */
+  currentMonth: string;
+  /** The months the page offers, newest first: the six months ending with the current one. */
+  months: string[];
   currency: string;
   generatedAt: number;
   totals: { costEur: number; requests: number; errors: number; piiItems: number };
@@ -47,8 +51,10 @@ export function previousMonths(month: string, count: number): string[] {
 
 export function buildOverview(store: Store, config: Config, month: string, now: number): Overview {
   const usage = store.usageByProject(month);
+  // Sum whole micro-units and divide once, exactly like the budget check in the gateway: adding
+  // rounded euro amounts could land a hair under a budget that the gateway already enforces.
   const spentBy = (clientId: string, projectId?: string) =>
-    usage.filter((u) => u.clientId === clientId && (projectId === undefined || u.projectId === projectId)).reduce((sum, u) => sum + u.costEur, 0);
+    usage.filter((u) => u.clientId === clientId && (projectId === undefined || u.projectId === projectId)).reduce((sum, u) => sum + u.costMicros, 0) / 1_000_000;
   const requestsBy = (clientId: string, projectId: string) =>
     usage.filter((u) => u.clientId === clientId && u.projectId === projectId).reduce((sum, u) => sum + u.requests, 0);
 
@@ -80,12 +86,16 @@ export function buildOverview(store: Store, config: Config, month: string, now: 
   const months = previousMonths(month, 6);
   const costs = store.monthlyCost(months);
 
+  const currentMonth = new Date(now).toISOString().slice(0, 7);
+
   return {
     month,
+    currentMonth,
+    months: previousMonths(currentMonth, 6).reverse(),
     currency: config.prices.currency,
     generatedAt: now,
     totals: {
-      costEur: usage.reduce((sum, u) => sum + u.costEur, 0),
+      costEur: usage.reduce((sum, u) => sum + u.costMicros, 0) / 1_000_000,
       requests: usage.reduce((sum, u) => sum + u.requests, 0),
       errors: usage.reduce((sum, u) => sum + u.errors, 0),
       piiItems: Object.values(pii).reduce((a, b) => a + b, 0),

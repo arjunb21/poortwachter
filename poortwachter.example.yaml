@@ -5,7 +5,7 @@ server:
   host: 127.0.0.1          # keep on localhost; put a TLS reverse proxy in front for remote use (see README)
   port: 8787
   body_limit_kb: 512       # requests larger than this are refused with 413
-  trust_proxy: false       # set true only behind your own reverse proxy
+  trust_proxy: false       # behind your own reverse proxy: its address, e.g. ["127.0.0.1"]
 
 rate_limit:
   requests_per_minute: 60  # per virtual key

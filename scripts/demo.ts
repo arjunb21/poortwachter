@@ -173,7 +173,8 @@ export function seedHistory(store: Store, config: Config, now: number): void {
 
   for (let offset = 5; offset >= 0; offset--) {
     const start = monthStart(offset);
-    const end = offset === 0 ? now - 3_600_000 : monthStart(offset - 1) - 1;
+    // This month's history ends an hour ago, but never before the month began (the first hour of the 1st).
+    const end = offset === 0 ? Math.max(start, now - 3_600_000) : monthStart(offset - 1) - 1;
     const share = offset === 0 ? 1 : (PAST_SHARES[5 - offset] ?? 1);
 
     for (const [key, target] of Object.entries(CURRENT_TARGETS)) {
@@ -240,6 +241,16 @@ async function sendLive(url: string, keys: Map<string, string>): Promise<void> {
   }
 }
 
+/**
+ * The demo's admin token. A token from the environment may be a real one, so it is used but never
+ * printed; only a token the demo generated itself is shown.
+ */
+export function demoAdminToken(fromEnv: string | undefined, envName = "POORTWACHTER_ADMIN_TOKEN"): { token: string; notice: string } {
+  if (fromEnv && fromEnv.length >= 16) return { token: fromEnv, notice: `Admin token: the one in $${envName}.` };
+  const token = randomBytes(18).toString("base64url");
+  return { token, notice: `Admin token for this demo: ${token}` };
+}
+
 async function main(): Promise<void> {
   const { values } = parseArgs({ options: { "no-live": { type: "boolean" }, port: { type: "string" } } });
   const config = loadConfig(join(import.meta.dirname, "..", "demo", "demo.yaml"));
@@ -249,8 +260,7 @@ async function main(): Promise<void> {
   const store = new Store({ path: config.storage.path, config });
   seedHistory(store, config, Date.now());
 
-  const envToken = process.env[config.dashboard.adminTokenEnv] ?? "";
-  const adminToken = envToken.length >= 16 ? envToken : randomBytes(18).toString("base64url");
+  const { token: adminToken, notice: tokenNotice } = demoAdminToken(process.env[config.dashboard.adminTokenEnv], config.dashboard.adminTokenEnv);
   const keys = new Map<string, string>();
   for (const c of config.clients) for (const p of c.projects) keys.set(`${c.id}/${p.id}`, store.createKey({ clientId: c.id, projectId: p.id, name: "demo" }).key);
 
@@ -270,7 +280,7 @@ async function main(): Promise<void> {
   }
 
   console.log(`\nDashboard: ${url}/dashboard/`);
-  console.log(`Admin token for this demo: ${adminToken}`);
+  console.log(tokenNotice);
   console.log("Press Ctrl+C to stop.");
   const stop = async () => {
     await app.close();

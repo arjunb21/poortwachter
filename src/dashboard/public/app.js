@@ -23,17 +23,23 @@ const $ = (id) => document.getElementById(id);
 
 const state = {
   token: sessionStorage.getItem(TOKEN_KEY) ?? "",
+  /** The month picked in the select, or "" to follow the current month (also across the 1st). */
+  pick: "",
   month: "",
   currentMonth: "",
   overview: null,
   requests: [],
   seen: new Set(),
+  /** Rows marked "New" that nobody has pointed at or focused yet. */
+  unnoticed: new Set(),
   firstLoad: true,
   open: new Set(),
   showAll: false,
   sort: { key: "client", dir: "ascending" },
   timer: 0,
-  loading: false,
+  /** Each load gets a number; only the newest one's answer is shown. */
+  loadSeq: 0,
+  inFlight: 0,
 };
 
 // ---------- helpers ----------
@@ -86,26 +92,30 @@ const pct = (part, whole) => (whole > 0 ? Math.min(100, (part / whole) * 100) : 
 // ---------- API ----------
 
 class AuthError extends Error {}
+/** Too many wrong tokens from this address. Temporary: the token in this tab may well be right. */
+class RateLimitError extends Error {}
 
 async function api(path) {
   const res = await fetch(path, { headers: { authorization: `Bearer ${state.token}` }, cache: "no-store" });
   if (res.status === 401) throw new AuthError("The admin token was not accepted.");
-  if (res.status === 429) throw new AuthError("Too many wrong tokens. Wait a minute, then try again.");
+  if (res.status === 429) throw new RateLimitError("Too many wrong admin tokens came from this address.");
   if (!res.ok) throw new Error(`The gateway answered ${res.status}.`);
   return res.json();
 }
 
 async function load() {
-  if (state.loading) return;
-  state.loading = true;
+  // A newer load (the timer, Refresh, a month picked meanwhile) always wins: older answers are dropped.
+  const seq = ++state.loadSeq;
+  state.inFlight++;
   const refresh = $("refresh");
   refresh.setAttribute("aria-busy", "true");
   refresh.disabled = true;
   try {
-    const query = state.month ? `?month=${encodeURIComponent(state.month)}` : "";
+    const query = state.pick ? `?month=${encodeURIComponent(state.pick)}` : "";
     const [overview, requests] = await Promise.all([api(`/dashboard/api/overview${query}`), api("/dashboard/api/requests?limit=50")]);
+    if (seq !== state.loadSeq) return;
     state.overview = overview;
-    if (!state.currentMonth) state.currentMonth = overview.month;
+    state.currentMonth = overview.currentMonth;
     state.month = overview.month;
     state.requests = requests.requests;
     setCurrency(overview.currency);
@@ -114,15 +124,18 @@ async function load() {
     render();
     $("updated").textContent = `Updated ${new Date(overview.generatedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`;
   } catch (err) {
+    if (seq !== state.loadSeq) return;
     if (err instanceof AuthError) {
       signOut(err.message);
       return;
     }
     showBanner(`Could not load the dashboard: ${err.message} It tries again every 30 seconds.`);
   } finally {
-    state.loading = false;
-    refresh.removeAttribute("aria-busy");
-    refresh.disabled = false;
+    state.inFlight--;
+    if (state.inFlight === 0) {
+      refresh.removeAttribute("aria-busy");
+      refresh.disabled = false;
+    }
   }
 }
 
@@ -145,8 +158,7 @@ function render() {
 
 function renderMonths() {
   const select = $("month");
-  const months = [...state.overview.history.map((h) => h.month)].reverse();
-  if (!months.includes(state.currentMonth)) months.unshift(state.currentMonth);
+  const months = state.overview.months;
   select.replaceChildren(...months.map((m) => el("option", { text: monthName(m), attrs: { value: m } })));
   select.value = state.month;
   select.disabled = false;
@@ -179,7 +191,7 @@ function meter(spent, scale, { warnAt, limit } = {}) {
 
 function statusLabel(status, percent) {
   if (!status) return el("span", { className: "status status-none", text: "No own budget" });
-  const text = status === "ok" ? STATUS_TEXT.ok : `${STATUS_TEXT[status]} · ${Math.round(percent)}%`;
+  const text = status === "ok" ? STATUS_TEXT.ok : `${STATUS_TEXT[status]} · ${Math.floor(percent)}%`;
   return el("span", { className: `status status-${status}`, text });
 }
 
@@ -457,7 +469,8 @@ function renderBoard() {
   const rows = [];
   for (const r of state.showAll ? state.requests : state.requests.slice(0, BOARD_ROWS)) {
     const when = new Date(r.ts);
-    const isNew = !state.firstLoad && !state.seen.has(r.id);
+    if (!state.firstLoad && !state.seen.has(r.id)) state.unnoticed.add(r.id);
+    const isNew = state.unnoticed.has(r.id);
     const open = state.open.has(r.id);
     const detailId = `detail-${r.id}`;
     const toggle = el("button", { className: "row-toggle", attrs: { type: "button", "aria-expanded": String(open), "aria-controls": detailId } }, [
@@ -485,7 +498,10 @@ function renderBoard() {
       el("td", { className: "cell-status" }, [el("span", { className: `status status-${status.cls}`, text: status.text }), el("span", { className: "row-new", text: "New" })]),
     ]);
     // A new row stays lit until someone has looked at it.
-    const notice = () => tr.classList.remove("is-new");
+    const notice = () => {
+      tr.classList.remove("is-new");
+      state.unnoticed.delete(r.id);
+    };
     tr.addEventListener("pointerenter", notice, { once: true });
     tr.addEventListener("focusin", notice, { once: true });
     const detailRow = el("tr", { className: "detail-row", attrs: { id: detailId } }, [el("td", { attrs: { colspan: "8" } }, [detail(r)])]);
@@ -502,6 +518,9 @@ function renderBoard() {
   }
   body.replaceChildren(...rows);
   for (const r of state.requests) state.seen.add(r.id);
+  // Rows that have left the board no longer need their mark.
+  const onBoard = new Set(state.requests.map((r) => r.id));
+  for (const id of state.unnoticed) if (!onBoard.has(id)) state.unnoticed.delete(id);
   state.firstLoad = false;
 }
 
@@ -535,6 +554,8 @@ function signIn(token) {
   document.body.dataset.state = "signed-in";
   state.firstLoad = true;
   state.seen.clear();
+  state.unnoticed.clear();
+  state.pick = "";
   load();
   schedule();
 }
@@ -560,7 +581,8 @@ document.addEventListener("DOMContentLoaded", () => {
     renderBoard();
   });
   $("month").addEventListener("change", (event) => {
-    state.month = event.target.value;
+    // Picking the current month means "follow the current month" again.
+    state.pick = event.target.value === state.currentMonth ? "" : event.target.value;
     load();
   });
   for (const th of document.querySelectorAll("#cost-table th")) {

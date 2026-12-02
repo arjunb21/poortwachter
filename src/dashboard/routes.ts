@@ -16,7 +16,7 @@ import { extname, join, relative } from "node:path";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { Config } from "../config.ts";
 import { GatewayError } from "../errors.ts";
-import { RateLimiter } from "../rate-limit.ts";
+import { RateLimiter, clientKey } from "../rate-limit.ts";
 import { monthOf, type Store } from "../storage/store.ts";
 import { buildOverview } from "./data.ts";
 
@@ -88,7 +88,7 @@ export function registerDashboard(app: FastifyInstance, options: DashboardOption
 
   const requireAdmin = async (req: FastifyRequest, reply: FastifyReply) => {
     securityHeaders(reply).header("cache-control", "no-store");
-    const ip = req.ip;
+    const ip = clientKey(req.ip);
     const wait = failures.peek(ip);
     if (wait > 0) throw Object.assign(new GatewayError(429, "rate_limited", "Too many wrong admin tokens. Wait a minute and try again."), { retryAfter: wait });
     const auth = req.headers.authorization;

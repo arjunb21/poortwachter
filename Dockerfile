@@ -1,6 +1,7 @@
 # Poortwachter in a container. Optional: `npm start` works the same without Docker.
 # Node runs the TypeScript sources directly, so there is no build stage.
-FROM node:26-slim
+# Pinned to a digest so every build uses the same base image; update the digest deliberately.
+FROM node:26-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389
 
 ENV NODE_ENV=production
 WORKDIR /app

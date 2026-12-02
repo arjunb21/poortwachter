@@ -364,7 +364,7 @@ export class Store implements GatewayHooks {
     return Object.fromEntries(rows.map((r) => [r.type, r.n])) as PiiCounts;
   }
 
-  usageByProject(month: string): { clientId: string; projectId: string; requests: number; errors: number; inputTokens: number; outputTokens: number; costEur: number }[] {
+  usageByProject(month: string): { clientId: string; projectId: string; requests: number; errors: number; inputTokens: number; outputTokens: number; costMicros: number; costEur: number }[] {
     const rows = this
       .#sql(
         `SELECT client_id, project_id, SUM(requests) AS requests, SUM(errors) AS errors, SUM(input_tokens) AS input_tokens,
@@ -379,6 +379,7 @@ export class Store implements GatewayHooks {
       errors: Number(r.errors),
       inputTokens: Number(r.input_tokens),
       outputTokens: Number(r.output_tokens),
+      costMicros: Number(r.cost_micros),
       costEur: Number(r.cost_micros) / 1_000_000,
     }));
   }

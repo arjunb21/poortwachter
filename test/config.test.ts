@@ -22,6 +22,18 @@ describe("config", () => {
     expect(c.providers.local).toMatchObject({ type: "ollama", baseUrl: "http://host.docker.internal:11434" });
   });
 
+  it("accepts trust_proxy as a boolean or a list of proxy addresses", () => {
+    const withTrust = (v: unknown) => {
+      const raw = example();
+      (raw.server as Record<string, unknown>).trust_proxy = v;
+      return parseConfig(raw).server.trustProxy;
+    };
+    expect(withTrust(false)).toBe(false);
+    expect(withTrust(["127.0.0.1", "10.0.0.0/8"])).toEqual(["127.0.0.1", "10.0.0.0/8"]);
+    expect(() => withTrust(1)).toThrow(ConfigError);
+    expect(() => withTrust([])).toThrow(ConfigError);
+  });
+
   it("fills in defaults for a minimal config", () => {
     const c = parseConfig({
       providers: { local: { type: "ollama" } },

@@ -54,7 +54,9 @@ const schema = z.strictObject({
       host: z.string().default("127.0.0.1"),
       port: z.number().int().min(0).max(65535).default(8787),
       body_limit_kb: z.number().int().positive().max(10_240).default(512),
-      trust_proxy: z.boolean().default(false),
+      // false: use the connection's address. A list: read the client address from X-Forwarded-For when the
+      // connection comes from one of these proxy addresses or ranges. true trusts any sender: avoid it.
+      trust_proxy: z.union([z.boolean(), z.array(z.string().min(1)).min(1)]).default(false),
     })
     .default({ host: "127.0.0.1", port: 8787, body_limit_kb: 512, trust_proxy: false }),
   rate_limit: z
@@ -124,7 +126,7 @@ export interface Budget {
 }
 
 export interface Config {
-  server: { host: string; port: number; bodyLimitBytes: number; trustProxy: boolean };
+  server: { host: string; port: number; bodyLimitBytes: number; trustProxy: boolean | string[] };
   rateLimit: { requestsPerMinute: number };
   privacy: { placeholderLanguage: "nl" | "en"; maxInputChars: number };
   storage: { path: string; retentionDays: number; storeRedactedContent: boolean };
