@@ -43,17 +43,17 @@ Notes for whoever resumes:
 
 ## Phase 3: dashboard + measurements
 - [x] Dashboard (Impeccable): cost per client/project, budget status, items removed per type, recent requests (redacted). `npm run demo` serves it on synthetic data, labelled "Demo data".
-- [x] Dashboard tested in Chrome (DevTools MCP): 1440/768/375, no console errors, no overflow, Lighthouse accessibility 100, keyboard order, month select, sorting, row expansion. Impeccable finish review: one fix round (8 fixes), verdict pending below.
-- [ ] eval: Waakhond test set end to end through the gateway (per-type removal)
-- [ ] eval: latency overhead vs Ollama (median, p95)
-- [ ] eval: storage check (zero raw personal data in logs/database)
-- [ ] eval/RESULTS.md written
-- [ ] Security review + code review of Phase 3, findings fixed
+- [x] Dashboard tested in Chrome (DevTools MCP): 1440/768/375, no console errors, no overflow, Lighthouse accessibility 100, keyboard order, month select, sorting, row expansion. Impeccable finish review: one fix round (8 fixes); verdict "fix" with 7 of 8 resolved and 1 missing capture evidence, since captured (a failed row on the board), so all 8 are resolved.
+- [x] eval: Waakhond test set end to end through the gateway (per-type removal): held-out 95.6% of items kept from the provider
+- [x] eval: latency overhead vs Ollama (median, p95): +0.29 ms (instant provider), +1.6 ms on a 33 ms gemma4:e2b call
+- [x] eval: storage check: 0 items in the log; database holds only what the provider also received (detector misses)
+- [x] eval/RESULTS.md written (`npm run eval`)
+- [x] Security review + code review of Phase 3, findings fixed (commit 86cff33; eval metric fixes with the results)
 
 ## Phase 4: polish
-- [ ] README: what, why (Dutch context), Mermaid architecture, quick start, SDK one-line switch, results, limitations, privacy statement
-- [ ] HTTPS / deployment notes, Dockerfile + docker-compose
-- [ ] DECISIONS.md, EXPLAINED.md, X-POSTS.md complete
+- [x] README: what, why (Dutch context), Mermaid architecture, quick start, SDK one-line switch, results, limitations, privacy statement
+- [x] HTTPS / deployment notes, Dockerfile + docker-compose (CI builds the image and checks /healthz; Docker is not installed on this Mac)
+- [x] DECISIONS.md, EXPLAINED.md, X-POSTS.md complete (X posts not posted)
 - [ ] Final security review + code review, findings fixed or documented
 - [ ] Everything committed and pushed; CI green
 - [ ] Secrets scan of the repo; ASK before making public + release v1.0.0
@@ -67,4 +67,6 @@ Notes for whoever resumes:
 - Replies longer than `max_input_chars` are left out of the audit log rather than cut, because a cut could split a value and hide it from the detector.
 - The Impeccable finish reviewer and documenter agent types are not installed here; both ran as fresh general-purpose agents following Impeccable's own reference files (`reference/degraded/`).
 - Live Ollama tests can time out (120 s) when the machine is busy; they pass when run alone.
+- Phase 3 and the final reviews ran as independent general-purpose agents (read-only), because the security-review skill needs an `origin/HEAD` this repo does not set.
+- The first real-model latency run was unfair (direct call sent the raw prompt, the gateway the shorter redacted one); the direct call now replays the gateway's exact request body.
 - Phase 1 and Phase 2 were reviewed together, not separately. `rate-limit.ts` was written just before its test (TDD lapse).
