@@ -55,8 +55,8 @@ Notes for whoever resumes:
 - [x] HTTPS / deployment notes, Dockerfile + docker-compose (CI builds the image and checks /healthz; Docker is not installed on this Mac)
 - [x] DECISIONS.md, EXPLAINED.md, X-POSTS.md complete (X posts not posted)
 - [x] Final security review + code review, findings fixed or documented (long broken streams billed from streamed text; one micro-unit budget rule for gateway and dashboard; trust_proxy and provider-key config checks; IPv6 client keys; dashboard sign-out and 429; docs corrected; CI on Node 24 and 26)
-- [ ] Everything committed and pushed; CI green
-- [ ] Secrets scan of the repo; ASK before making public + release v1.0.0
+- [x] Everything committed and pushed; CI green (Node 24, Node 26, Docker)
+- [x] Secrets scan of the repo (clean); asked, approved 2026-12-03: repo public, release v1.0.0
 
 ## Carry into the docs (limitations and decisions found along the way)
 - Budget overspend is bounded only by concurrency x max output: the check runs before a request and usage is booked after it. (Security review #5; documented, not fixed.)

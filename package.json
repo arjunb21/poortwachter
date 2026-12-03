@@ -1,6 +1,6 @@
 {
   "name": "poortwachter",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "An open-source AI gateway that keeps Dutch personal data away from AI providers, and tracks cost, budgets and an audit log per client.",
   "license": "MIT",
